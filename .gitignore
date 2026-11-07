@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+.env
+
+# Shared data generated during testing
+shared_data/*
+!shared_data/.gitkeep

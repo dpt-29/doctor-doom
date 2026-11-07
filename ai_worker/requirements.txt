@@ -1,0 +1,4 @@
+celery==5.4.0
+redis==5.0.8
+numpy==1.26.4
+SimpleITK==2.4.0
