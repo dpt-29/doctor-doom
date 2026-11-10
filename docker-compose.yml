@@ -1,34 +1,68 @@
 services:
-  # 1. Hàng đợi Redis điều phối request từ nhiều bác sĩ
+  # PACS thử (Orthanc): nhận ảnh qua DICOM cổng 4242, giao diện web và DICOMweb ở cổng 8042
+  orthanc:
+    image: orthancteam/orthanc
+    ports:
+      - "8042:8042"
+      - "4242:4242"
+    environment:
+      ORTHANC__NAME: "LungAssist-Test-PACS"
+      ORTHANC__REGISTERED_USERS: |
+        {"demo": "demo"}
+      ORTHANC__STABLE_AGE: "10"          # study coi là "ổn định" sau 10 giây không có ảnh mới
+      DICOM_WEB_PLUGIN_ENABLED: "true"
+      STONE_WEB_VIEWER_PLUGIN_ENABLED: "true"
+    volumes:
+      - orthanc-data:/var/lib/orthanc/db
+    restart: unless-stopped
+
+  # Hàng đợi: KHÔNG mở cổng ra máy, chỉ các dịch vụ trong compose gọi được
   redis:
     image: redis:7-alpine
-    ports:
-      - "6379:6379"
+    restart: unless-stopped
 
-  # 2. Backend API (FastAPI)
+  # Theo dõi Orthanc, đẩy ca mới vào hàng đợi
+  gateway:
+    build: ./gateway
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      ORTHANC_URL: http://orthanc:8042
+      ORTHANC_USER: demo
+      ORTHANC_PASSWORD: demo
+    depends_on:
+      - redis
+      - orthanc
+    restart: unless-stopped
+
+  # Worker: kiểm tra, chạy mô hình, tạo SEG/SR, gửi về Orthanc
+  ai_worker:
+    build: ./ai_worker
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      ORTHANC_URL: http://orthanc:8042
+      ORTHANC_USER: demo
+      ORTHANC_PASSWORD: demo
+      SHARED_DIR: /shared_data
+      MAX_SLICE_THICKNESS_MM: "2.5"
+      MIN_SLICES: "30"
+    volumes:
+      - ./shared_data:/shared_data
+    depends_on:
+      - redis
+      - orthanc
+    restart: unless-stopped
+
+  # API quản trị và theo dõi (không dành cho bác sĩ đọc phim)
   backend:
     build: ./backend
-    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
     ports:
       - "8000:8000"
     environment:
-      - REDIS_URL=redis://redis:6379/0
-      - SHARED_DIR=/shared_data
-    volumes:
-      - ./backend:/app
-      - ./shared_data:/shared_data
+      REDIS_URL: redis://redis:6379/0
+      CORS_ORIGINS: http://localhost:3000
     depends_on:
       - redis
+    restart: unless-stopped
 
-  # 3. AI Worker (Chứa Build Harness)
-  ai_worker:
-    build: ./ai_worker
-    command: celery -A tasks.celery_app worker --loglevel=info --concurrency=1
-    environment:
-      - REDIS_URL=redis://redis:6379/0
-      - SHARED_DIR=/shared_data
-    volumes:
-      - ./ai_worker:/app
-      - ./shared_data:/shared_data
-    depends_on:
-      - redis
+volumes:
+  orthanc-data:

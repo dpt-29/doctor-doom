@@ -1,11 +1,5 @@
 __pycache__/
-*.py[cod]
-*$py.class
+.pytest_cache/
 .venv/
-venv/
-ENV/
-.env
-
-# Shared data generated during testing
 shared_data/*
 !shared_data/.gitkeep

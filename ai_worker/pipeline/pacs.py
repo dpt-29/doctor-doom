@@ -1,0 +1,58 @@
+"""Máy khách PACS. Bản này nói chuyện với Orthanc qua REST (chỉ để dev/thử).
+
+PACS thật sẽ dùng DICOM (C-STORE/C-FIND) hoặc DICOMweb. Giữ mọi lời gọi PACS
+trong lớp này để sau chỉ cần viết một lớp mới có cùng các hàm.
+"""
+from __future__ import annotations
+
+import zipfile
+from pathlib import Path
+
+import requests
+
+
+class OrthancClient:
+    def __init__(self, base_url: str, user: str = "", password: str = "", timeout: int = 60):
+        self.base = base_url.rstrip("/")
+        self.timeout = timeout
+        self.session = requests.Session()
+        if user:
+            self.session.auth = (user, password)
+
+    def _get(self, path: str, **kwargs):
+        r = self.session.get(self.base + path, timeout=self.timeout, **kwargs)
+        r.raise_for_status()
+        return r
+
+    def study_uid(self, orthanc_id: str) -> str:
+        return self._get(f"/studies/{orthanc_id}").json()["MainDicomTags"]["StudyInstanceUID"]
+
+    def download_study(self, orthanc_id: str, dest: Path) -> None:
+        """Tải cả study (zip) và giải nén vào dest."""
+        dest = Path(dest)
+        dest.mkdir(parents=True, exist_ok=True)
+        zip_path = dest / "_study.zip"
+        r = self._get(f"/studies/{orthanc_id}/archive", stream=True)
+        with open(zip_path, "wb") as f:
+            for chunk in r.iter_content(chunk_size=1 << 20):
+                f.write(chunk)
+        with zipfile.ZipFile(zip_path) as z:
+            z.extractall(dest)   # zipfile tự loại bỏ đường dẫn tuyệt đối và ".."
+        zip_path.unlink()
+
+    def upload_instance(self, path: Path) -> dict:
+        """Gửi một file DICOM vào PACS (Orthanc: POST /instances)."""
+        r = self.session.post(
+            self.base + "/instances",
+            data=Path(path).read_bytes(),
+            headers={"Content-Type": "application/dicom"},
+            timeout=self.timeout,
+        )
+        r.raise_for_status()
+        return r.json()
+
+    def changes(self, since: int, limit: int = 100) -> dict:
+        return self._get("/changes", params={"since": since, "limit": limit}).json()
+
+    def last_change_seq(self) -> int:
+        return int(self._get("/changes?last").json()["Last"])
