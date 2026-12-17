@@ -4,26 +4,14 @@ predict(series) -> Prediction
   - findings: danh sách nốt (xem schema.Finding)
   - label_volume: mảng uint8 (n_lát, hàng, cột); 0 là nền, giá trị = id của nốt
 """
-from dataclasses import dataclass
-from typing import Optional
-
 import numpy as np
 
-from .schema import Finding
+from .schema import Finding, Prediction
 from .series import Series
 
 MODEL_NAME = "dummy-nodule-detector"
 MODEL_VERSION = "0.0.1"
 IS_DUMMY = True
-
-
-@dataclass
-class Prediction:
-    findings: list
-    label_volume: Optional[np.ndarray]
-    model_name: str = MODEL_NAME
-    model_version: str = MODEL_VERSION
-    is_dummy: bool = IS_DUMMY
 
 
 def _draw_sphere(label, series: Series, center_kji, radius_mm, value):
@@ -55,4 +43,10 @@ def predict(series: Series) -> Prediction:
             nodule_type="unknown",
             confidence=conf,
         ))
-    return Prediction(findings=findings, label_volume=label)
+    return Prediction(
+        findings=findings,
+        label_volume=label,
+        model_name=MODEL_NAME,
+        model_version=MODEL_VERSION,
+        is_dummy=IS_DUMMY,
+    )

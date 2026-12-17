@@ -5,8 +5,14 @@ from . import config
 
 
 def is_enabled(client=None) -> bool:
-    client = client or redis.Redis.from_url(config.REDIS_URL)
-    value = client.get(config.KILL_SWITCH_KEY)
+    owned = client is None
+    if owned:
+        client = redis.Redis.from_url(config.REDIS_URL)
+    try:
+        value = client.get(config.KILL_SWITCH_KEY)
+    finally:
+        if owned:
+            client.close()
     if value is None:
         return True            # chưa đặt thì coi là đang bật
     if isinstance(value, bytes):

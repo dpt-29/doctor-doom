@@ -1,6 +1,4 @@
 """Chạy task Celery ở chế độ eager (không cần Redis) với Orthanc giả."""
-import pytest
-
 import tasks
 from fake_orthanc import FakeOrthanc
 from pipeline import config, control

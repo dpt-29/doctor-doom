@@ -3,7 +3,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import numpy as np
 from highdicom import AlgorithmIdentificationSequence
 from highdicom.seg import (
     Segmentation,
@@ -28,11 +27,10 @@ from highdicom.sr import (
 from pydicom.sr.codedict import codes
 from pydicom.uid import generate_uid
 
-from .predict import Prediction
+from .schema import Prediction
 from .series import Series
 
 MANUFACTURER = "LungAssist"
-SOFTWARE_VERSION = "0.1.0"
 
 
 def _label(pred: Prediction) -> str:

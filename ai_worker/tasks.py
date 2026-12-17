@@ -26,9 +26,8 @@ celery_app.conf.update(
     max_retries=3,
 )
 def analyze_study(self, orthanc_study_id: str) -> dict:
-    client = OrthancClient(config.ORTHANC_URL, config.ORTHANC_USER, config.ORTHANC_PASSWORD)
-
     def progress(step: str) -> None:
         self.update_state(state="PROCESSING", meta={"step": step})
 
-    return run_pipeline(orthanc_study_id, client, progress=progress).model_dump(mode="json")
+    with OrthancClient(config.ORTHANC_URL, config.ORTHANC_USER, config.ORTHANC_PASSWORD) as client:
+        return run_pipeline(orthanc_study_id, client, progress=progress).model_dump(mode="json")

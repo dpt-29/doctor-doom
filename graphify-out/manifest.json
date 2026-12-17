@@ -1,0 +1,260 @@
+{
+  "ai_worker/pipeline/__init__.py": {
+    "mtime": 1794017548.0,
+    "seen": 1796450448.9237173,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "ai_worker/pipeline/audit.py": {
+    "mtime": 1794017622.0,
+    "seen": 1796450448.9237251,
+    "ast_hash": "3a3efa097a46f64439147b40a5db4beb",
+    "semantic_hash": "3a3efa097a46f64439147b40a5db4beb"
+  },
+  "ai_worker/pipeline/config.py": {
+    "mtime": 1794017548.0,
+    "seen": 1796450448.9237287,
+    "ast_hash": "02ad8fe083e878a3771eb7daf99be2c2",
+    "semantic_hash": "02ad8fe083e878a3771eb7daf99be2c2"
+  },
+  "ai_worker/pipeline/control.py": {
+    "mtime": 1794017622.0,
+    "seen": 1796450448.9237306,
+    "ast_hash": "b3d26f63f001a897b5bf4c1095add3bd",
+    "semantic_hash": "b3d26f63f001a897b5bf4c1095add3bd"
+  },
+  "ai_worker/pipeline/dicom_out.py": {
+    "mtime": 1794017698.0,
+    "seen": 1796450448.923733,
+    "ast_hash": "2fa3ce62312d5182ba48287731746944",
+    "semantic_hash": "2fa3ce62312d5182ba48287731746944"
+  },
+  "ai_worker/pipeline/pacs.py": {
+    "mtime": 1794017622.0,
+    "seen": 1796450448.9237351,
+    "ast_hash": "9555e2f3c103d17e43cf592ed9940659",
+    "semantic_hash": "9555e2f3c103d17e43cf592ed9940659"
+  },
+  "ai_worker/pipeline/predict.py": {
+    "mtime": 1794017548.0,
+    "seen": 1796450448.9237368,
+    "ast_hash": "9b3dab17a7b2a88a21df61cbdbde0b5d",
+    "semantic_hash": "9b3dab17a7b2a88a21df61cbdbde0b5d"
+  },
+  "ai_worker/pipeline/runner.py": {
+    "mtime": 1794041048.0,
+    "seen": 1796450448.9237387,
+    "ast_hash": "921c36b226c7d9e16348ef00ad5d07f2",
+    "semantic_hash": "921c36b226c7d9e16348ef00ad5d07f2"
+  },
+  "ai_worker/pipeline/schema.py": {
+    "mtime": 1794017548.0,
+    "seen": 1796450448.9237401,
+    "ast_hash": "b37cf923121e721311df88bd71661e36",
+    "semantic_hash": "b37cf923121e721311df88bd71661e36"
+  },
+  "ai_worker/pipeline/series.py": {
+    "mtime": 1794017548.0,
+    "seen": 1796450448.9237413,
+    "ast_hash": "36c13efa77f8f3f6c2e5d6b16499ef42",
+    "semantic_hash": "36c13efa77f8f3f6c2e5d6b16499ef42"
+  },
+  "ai_worker/pipeline/validate.py": {
+    "mtime": 1794017548.0,
+    "seen": 1796450448.9237432,
+    "ast_hash": "94c1d5caca9d0d406703efc114364022",
+    "semantic_hash": "94c1d5caca9d0d406703efc114364022"
+  },
+  "ai_worker/tasks.py": {
+    "mtime": 1794017622.0,
+    "seen": 1796450448.9237454,
+    "ast_hash": "c3844872f0c5a508bda4e2644bb7b631",
+    "semantic_hash": "c3844872f0c5a508bda4e2644bb7b631"
+  },
+  "backend/main.py": {
+    "mtime": 1794017656.0,
+    "seen": 1796450448.9237475,
+    "ast_hash": "566ab1b16bf0e0a8a40a34a3013986b6",
+    "semantic_hash": "566ab1b16bf0e0a8a40a34a3013986b6"
+  },
+  "dashboard/config.js": {
+    "mtime": 1795677932.898827,
+    "seen": 1796450448.9237494,
+    "ast_hash": "796a166d4be8dd5d74187dd472922bda",
+    "semantic_hash": "796a166d4be8dd5d74187dd472922bda"
+  },
+  "dashboard/dashboard.css": {
+    "mtime": 1795677932.1659632,
+    "seen": 1796450448.923751,
+    "ast_hash": "63e177a980350e384c6c3299db8bd9c7",
+    "semantic_hash": "63e177a980350e384c6c3299db8bd9c7"
+  },
+  "dashboard/dashboard.js": {
+    "mtime": 1795681099.32459,
+    "seen": 1796450448.9237533,
+    "ast_hash": "a33b9baf026199010ff75ce4a7dc0aad",
+    "semantic_hash": "a33b9baf026199010ff75ce4a7dc0aad"
+  },
+  "dashboard/studies.mock.json": {
+    "mtime": 1795681103.4549413,
+    "seen": 1796450448.923755,
+    "ast_hash": "b6320eefffe8e59d24941c6c698c6d4c",
+    "semantic_hash": "b6320eefffe8e59d24941c6c698c6d4c"
+  },
+  "docker-compose.yml": {
+    "mtime": 1795681097.760464,
+    "seen": 1796450448.9237568,
+    "ast_hash": "40e6de246b225843929bf4b0900adca9",
+    "semantic_hash": "40e6de246b225843929bf4b0900adca9"
+  },
+  "gateway/gateway.py": {
+    "mtime": 1794017656.0,
+    "seen": 1796450448.9237585,
+    "ast_hash": "1bd394c95ce47958cc94c56414bcc36d",
+    "semantic_hash": "1bd394c95ce47958cc94c56414bcc36d"
+  },
+  "ohif/app-config.js": {
+    "mtime": 1795681098.5495055,
+    "seen": 1796450448.9237604,
+    "ast_hash": "237f18fc136f6c089c252bc375c4391e",
+    "semantic_hash": "237f18fc136f6c089c252bc375c4391e"
+  },
+  "ohif/sr/report.js": {
+    "mtime": 1795681102.4371996,
+    "seen": 1796450448.923762,
+    "ast_hash": "cd62e21e2c620a07db91b01f1b20c0bb",
+    "semantic_hash": "cd62e21e2c620a07db91b01f1b20c0bb"
+  },
+  "tests/conftest.py": {
+    "mtime": 1794017680.0,
+    "seen": 1796450448.923764,
+    "ast_hash": "87f0f340145dd5942b0b2d27b2849f13",
+    "semantic_hash": "87f0f340145dd5942b0b2d27b2849f13"
+  },
+  "tests/e2e_orthanc.py": {
+    "mtime": 1794041096.0,
+    "seen": 1796450448.9237664,
+    "ast_hash": "6f0b649838f5741425307b5b030d7d07",
+    "semantic_hash": "6f0b649838f5741425307b5b030d7d07"
+  },
+  "tests/fake_orthanc.py": {
+    "mtime": 1794017680.0,
+    "seen": 1796450448.9237685,
+    "ast_hash": "eec2876e04967e82b135b90bfd330b81",
+    "semantic_hash": "eec2876e04967e82b135b90bfd330b81"
+  },
+  "tests/synth_ct.py": {
+    "mtime": 1794017522.0,
+    "seen": 1796450448.9237704,
+    "ast_hash": "a69d06424c821003e0549f72115077a9",
+    "semantic_hash": "a69d06424c821003e0549f72115077a9"
+  },
+  "tests/test_celery_task.py": {
+    "mtime": 1794041048.0,
+    "seen": 1796450448.9237719,
+    "ast_hash": "d315257690d61e5fde3d9c004913d884",
+    "semantic_hash": "d315257690d61e5fde3d9c004913d884"
+  },
+  "tests/test_dicom_out.py": {
+    "mtime": 1794041116.0,
+    "seen": 1796450448.9237735,
+    "ast_hash": "f113a3d8a0103558d1859894d2303d22",
+    "semantic_hash": "f113a3d8a0103558d1859894d2303d22"
+  },
+  "tests/test_gateway_backend.py": {
+    "mtime": 1794017726.0,
+    "seen": 1796450448.9237752,
+    "ast_hash": "3aeec23921ad68c9a71ca682782430b8",
+    "semantic_hash": "3aeec23921ad68c9a71ca682782430b8"
+  },
+  "tests/test_model_contract.py": {
+    "mtime": 1794017680.0,
+    "seen": 1796450448.9237776,
+    "ast_hash": "ab99de93309cd99183a4000d2dae2ade",
+    "semantic_hash": "ab99de93309cd99183a4000d2dae2ade"
+  },
+  "tests/test_pipeline_http.py": {
+    "mtime": 1794017726.0,
+    "seen": 1796450448.923779,
+    "ast_hash": "78ac873b9727d0377486b4151aa85498",
+    "semantic_hash": "78ac873b9727d0377486b4151aa85498"
+  },
+  "tests/test_validate.py": {
+    "mtime": 1794017680.0,
+    "seen": 1796450448.923781,
+    "ast_hash": "6d09dacb133fd67c99174c30db517f4f",
+    "semantic_hash": "6d09dacb133fd67c99174c30db517f4f"
+  },
+  "ai_worker/requirements.txt": {
+    "mtime": 1794017656.0,
+    "seen": 1796450448.9237828,
+    "ast_hash": "4ef1f8a2ab1fb71a21d9a603a142ef2c",
+    "semantic_hash": "4ef1f8a2ab1fb71a21d9a603a142ef2c"
+  },
+  "backend/requirements.txt": {
+    "mtime": 1794017656.0,
+    "seen": 1796450448.9237845,
+    "ast_hash": "ec5d97a23664e39e49b3bf9968b6ca37",
+    "semantic_hash": "ec5d97a23664e39e49b3bf9968b6ca37"
+  },
+  "dashboard/index.html": {
+    "mtime": 1795677931.392435,
+    "seen": 1796450448.9237862,
+    "ast_hash": "8e1ccc0c1ddb00f560b18b3b27949a36",
+    "semantic_hash": "8e1ccc0c1ddb00f560b18b3b27949a36"
+  },
+  "gateway/requirements.txt": {
+    "mtime": 1794017656.0,
+    "seen": 1796450448.923788,
+    "ast_hash": "d874e0109fb31ff9485a8bdaf2da2f7b",
+    "semantic_hash": "d874e0109fb31ff9485a8bdaf2da2f7b"
+  },
+  "ohif/sr/index.html": {
+    "mtime": 1795681101.6345289,
+    "seen": 1796450448.92379,
+    "ast_hash": "f021dceaedc4fcb50d1edf2fb61683b8",
+    "semantic_hash": "f021dceaedc4fcb50d1edf2fb61683b8"
+  },
+  "tai-lieu/giai-thich-tung-file-va-ham.md": {
+    "mtime": 1794264564.0,
+    "seen": 1796450448.923792,
+    "ast_hash": "ae0adedff2ec0b240a1fb389cbacd79f",
+    "semantic_hash": "ae0adedff2ec0b240a1fb389cbacd79f"
+  },
+  "tai-lieu/nang-cap-phase1-pacs.md": {
+    "mtime": 1794264232.0,
+    "seen": 1796450448.923794,
+    "ast_hash": "7d6dec0f7ea2b69ecd69770a47fc1716",
+    "semantic_hash": "7d6dec0f7ea2b69ecd69770a47fc1716"
+  },
+  "tai-lieu/so-do-lungassist.html": {
+    "mtime": 1795667167.5066366,
+    "seen": 1796450448.923796,
+    "ast_hash": "a9e2ce16d6673b88fffb89781803913b",
+    "semantic_hash": "a9e2ce16d6673b88fffb89781803913b"
+  },
+  "tests/requirements.txt": {
+    "mtime": 1794648392.9163332,
+    "seen": 1796450448.9237978,
+    "ast_hash": "3694d9975ea6e2e3216b5dd5d261f78f",
+    "semantic_hash": "3694d9975ea6e2e3216b5dd5d261f78f"
+  },
+  "Bao-cao-ky-thuat-LungAssist.pdf": {
+    "mtime": 1795628364.2699418,
+    "seen": 1796450448.9237995,
+    "ast_hash": "2f43a8c7573578874cb38f7b043bc7e8",
+    "semantic_hash": "2f43a8c7573578874cb38f7b043bc7e8"
+  },
+  "tai-lieu/bao-cao-ohif-local.pdf": {
+    "mtime": 1795682339.0890863,
+    "seen": 1796450448.9238014,
+    "ast_hash": "b6801809cf57da9f2e147f8a8241d8bc",
+    "semantic_hash": "b6801809cf57da9f2e147f8a8241d8bc"
+  },
+  "tai-lieu/so-do-lungassist.pdf": {
+    "mtime": 1795667178.358104,
+    "seen": 1796450448.923803,
+    "ast_hash": "0d8e48fda5490fb8b5a7a6c8e92ce742",
+    "semantic_hash": "0d8e48fda5490fb8b5a7a6c8e92ce742"
+  }
+}

@@ -19,6 +19,15 @@ class OrthancClient:
         if user:
             self.session.auth = (user, password)
 
+    def close(self) -> None:
+        self.session.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc) -> None:
+        self.close()
+
     def _get(self, path: str, **kwargs):
         r = self.session.get(self.base + path, timeout=self.timeout, **kwargs)
         r.raise_for_status()
@@ -50,9 +59,3 @@ class OrthancClient:
         )
         r.raise_for_status()
         return r.json()
-
-    def changes(self, since: int, limit: int = 100) -> dict:
-        return self._get("/changes", params={"since": since, "limit": limit}).json()
-
-    def last_change_seq(self) -> int:
-        return int(self._get("/changes?last").json()["Last"])

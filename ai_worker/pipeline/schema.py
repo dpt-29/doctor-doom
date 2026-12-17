@@ -1,5 +1,6 @@
 """Hợp đồng kết quả (schema) giữa đường ống, mô hình AI và các lớp phía sau."""
-from typing import Literal, Optional
+from dataclasses import dataclass
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -16,6 +17,16 @@ class Finding(BaseModel):
     volume_mm3: Optional[float] = None
     nodule_type: Literal["solid", "part_solid", "ground_glass", "unknown"] = "unknown"
     confidence: float = Field(ge=0.0, le=1.0)
+
+
+@dataclass
+class Prediction:
+    """Đầu ra hợp đồng của hàm predict(series) -> Prediction."""
+    findings: list[Finding]
+    label_volume: Any
+    model_name: str = "unknown-model"
+    model_version: str = "0.0.0"
+    is_dummy: bool = False
 
 
 class AnalysisResult(BaseModel):

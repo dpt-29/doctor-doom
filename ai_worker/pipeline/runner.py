@@ -1,7 +1,6 @@
 """Đường ống chính: tải study -> kiểm tra -> mô hình -> tạo SEG/SR -> gửi về PACS."""
 from __future__ import annotations
 
-import json
 import re
 import shutil
 import time
@@ -20,6 +19,25 @@ UID_RE = re.compile(r"^[0-9]+(\.[0-9]+)*$")
 
 def _noop(_step: str) -> None:
     pass
+
+
+def _produce_or_reuse_outputs(series, study_dir: Path, out_dir: Path, result: AnalysisResult, predict_fn, progress):
+    """Tái sử dụng SEG/SR đã tạo khi retry sau lỗi mạng để không sinh SOPInstanceUID mới."""
+    saved_json = study_dir / "ai_result.json"
+    existing = sorted(out_dir.glob("*.dcm")) if out_dir.exists() else []
+    if existing and saved_json.exists():
+        return AnalysisResult.model_validate_json(saved_json.read_text(encoding="utf-8")), existing
+
+    progress("Đang chạy mô hình")
+    pred = predict_fn(series)
+    progress("Đang tạo DICOM SEG và SR")
+    paths = dicom_out.write_outputs(series, pred, out_dir)
+    result = result.model_copy(update=dict(
+        status="COMPLETED", model_name=pred.model_name, model_version=pred.model_version,
+        is_dummy=pred.is_dummy, findings=pred.findings,
+    ))
+    saved_json.write_text(result.model_dump_json(indent=2), encoding="utf-8")
+    return result, paths
 
 
 def run_pipeline(orthanc_id, client, predict_fn=None, is_enabled_fn=None, progress=_noop) -> AnalysisResult:
@@ -51,22 +69,7 @@ def run_pipeline(orthanc_id, client, predict_fn=None, is_enabled_fn=None, progre
             result.skip_reason = ",".join(check.reasons)   # FR-VAL-002: không phân tích, không trả kết quả
             return result
 
-        # Thử lại sau lỗi mạng: dùng lại file đã tạo để không sinh SOPInstanceUID mới (tránh trùng kết quả)
-        saved_json = study_dir / "ai_result.json"
-        existing = sorted(out_dir.glob("*.dcm")) if out_dir.exists() else []
-        if existing and saved_json.exists():
-            result = AnalysisResult.model_validate_json(saved_json.read_text(encoding="utf-8"))
-            paths = existing
-        else:
-            progress("Đang chạy mô hình")
-            pred = predict_fn(series)
-            progress("Đang tạo DICOM SEG và SR")
-            paths = dicom_out.write_outputs(series, pred, out_dir)
-            result = result.model_copy(update=dict(
-                status="COMPLETED", model_name=pred.model_name, model_version=pred.model_version,
-                is_dummy=pred.is_dummy, findings=pred.findings,
-            ))
-            saved_json.write_text(result.model_dump_json(indent=2), encoding="utf-8")
+        result, paths = _produce_or_reuse_outputs(series, study_dir, out_dir, result, predict_fn, progress)
 
         progress("Đang gửi kết quả về PACS")
         for p in paths:
@@ -87,7 +90,7 @@ def run_pipeline(orthanc_id, client, predict_fn=None, is_enabled_fn=None, progre
             "is_dummy": result.is_dummy, "n_findings": len(result.findings),
             "uploaded": uploaded, "seconds": result.processing_seconds,
         })
-        if config.CLEANUP_DICOM and not retrying and result.status != "FAILED":
+        if config.CLEANUP_DICOM and not retrying:
             shutil.rmtree(dicom_dir, ignore_errors=True)  # NFR-SEC-003: không giữ ảnh lâu hơn cần thiết
-            if uploaded:
+            if uploaded or result.status == "FAILED":
                 shutil.rmtree(out_dir, ignore_errors=True)

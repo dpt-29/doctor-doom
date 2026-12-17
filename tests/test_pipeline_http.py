@@ -65,8 +65,9 @@ def test_kill_switch_stops_analysis(orthanc):
     assert orthanc.uploaded == []
 
 
-def test_model_error_sends_nothing(orthanc):
-    oid = orthanc.add_study(make_study(40, 1.5), to_bytes)
+def test_model_error_sends_nothing(orthanc, shared_dir):
+    datasets = make_study(40, 1.5)
+    oid = orthanc.add_study(datasets, to_bytes)
 
     def broken_model(_series):
         raise RuntimeError("model crashed")
@@ -74,6 +75,8 @@ def test_model_error_sends_nothing(orthanc):
     result = run_pipeline(oid, _client(orthanc), predict_fn=broken_model, is_enabled_fn=lambda: True)
     assert result.status == "FAILED" and "model crashed" in result.skip_reason
     assert orthanc.uploaded == []
+    study_dir = shared_dir / str(datasets[0].StudyInstanceUID)
+    assert not (study_dir / "dicom").exists() and not (study_dir / "out").exists()   # NFR-SEC-003
 
 
 def test_retry_after_pacs_error_does_not_duplicate_results(orthanc):

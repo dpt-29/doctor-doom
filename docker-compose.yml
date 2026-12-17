@@ -64,5 +64,25 @@ services:
       - redis
     restart: unless-stopped
 
+  ohif:
+    image: ohif/app:v3.11.0
+    entrypoint: ["nginx", "-g", "daemon off;"]
+    ports:
+      - "127.0.0.1:3001:80"
+    volumes:
+      - ./ohif/app-config.js:/usr/share/nginx/html/app-config.js:ro
+      - ./ohif/sr:/usr/share/nginx/html/sr:ro
+      - ./ohif/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - orthanc
+    restart: unless-stopped
+
+  dashboard:
+    image: nginx:stable-alpine
+    ports:
+      - "127.0.0.1:3000:80"
+    volumes:
+      - ./dashboard:/usr/share/nginx/html:ro
+
 volumes:
   orthanc-data:

@@ -1,0 +1,48 @@
+[
+  {
+    "study_uid": "1.2.826.0.1.3680043.8.498.25993616068664574159776962517036021100",
+    "patient_id": "DEMO-CT-001",
+    "status": "COMPLETED",
+    "n_findings": 2,
+    "step_seconds": {
+      "Tải ảnh": 0.43,
+      "Suy luận": 0.33,
+      "Trả kết quả": 0.31
+    },
+    "reason": null,
+    "ohif_url": "http://localhost:3001/viewer?StudyInstanceUIDs=1.2.826.0.1.3680043.8.498.25993616068664574159776962517036021100"
+  },
+  {
+    "study_uid": "1.2.826.0.1.3680043.8.498.62500274087093723013020832288365516940",
+    "patient_id": "DEMO-CT-002",
+    "status": "PROCESSING",
+    "n_findings": null,
+    "step_seconds": {
+      "Tải ảnh": 0.42
+    },
+    "reason": null,
+    "ohif_url": "http://localhost:3001/viewer?StudyInstanceUIDs=1.2.826.0.1.3680043.8.498.62500274087093723013020832288365516940"
+  },
+  {
+    "study_uid": "1.2.826.0.1.3680043.8.498.71126848467755222732140211292321010561",
+    "patient_id": "DEMO-CT-003",
+    "status": "SKIPPED",
+    "n_findings": null,
+    "step_seconds": {
+      "Kiểm tra đầu vào": 0.19
+    },
+    "reason": "Lát cắt vượt ngưỡng độ dày.",
+    "ohif_url": "http://localhost:3001/viewer?StudyInstanceUIDs=1.2.826.0.1.3680043.8.498.71126848467755222732140211292321010561"
+  },
+  {
+    "study_uid": "1.2.826.0.1.3680043.8.498.14757805341567826144893400598746160222",
+    "patient_id": "DEMO-CT-004",
+    "status": "FAILED",
+    "n_findings": null,
+    "step_seconds": {
+      "Tải ảnh": 0.67
+    },
+    "reason": "Lỗi kết nối PACS.",
+    "ohif_url": "http://localhost:3001/viewer?StudyInstanceUIDs=1.2.826.0.1.3680043.8.498.14757805341567826144893400598746160222"
+  }
+]

@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LungAssist · Sơ đồ dự án</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f0f4f6;color:#12354a;font-family:"Segoe UI",Arial,sans-serif}nav{display:flex;justify-content:center;gap:.5rem;flex-wrap:wrap;padding:12px}button{font:inherit;border:1px solid #b1c7c8;background:white;padding:.45rem .8rem;border-radius:5px;cursor:pointer;color:inherit}button[aria-pressed=true]{background:#006d70;color:white}main{max-width:min(100vw,calc((100vh - 70px)*16/9));margin:auto}svg{display:block}article[hidden]{display:none}@media(max-width:640px){main{max-width:none;overflow:auto}svg{min-width:700px}}@media print{@page{size:320mm 180mm;margin:0}body{background:white}nav{display:none}main{max-width:none}article[hidden],article{display:block;break-after:page}article:last-child{break-after:auto}}
+</style>
+<nav aria-label="Chọn sơ đồ">
+<button aria-pressed="true" data-page="0">Luồng ca chụp</button>
+<button aria-pressed="false" data-page="1">Kiến trúc dịch vụ</button>
+<button aria-pressed="false" data-page="2">Điều kiện xử lý</button>
+<button aria-pressed="false" data-page="3">Hai ca kiểm thử</button>
+<button aria-pressed="false" data-page="4">Số liệu chạy thử</button>
+</nav><main>
+<article><svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1280 720" role="img" aria-label="Một ca CT đi qua LungAssist như thế nào?">
+<rect x="0" y="0" width="1280" height="720" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1280" height="10" rx="0" fill="#006D70" stroke="none" stroke-width="1.5"/>
+<text x="55" y="61" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="17" font-weight="700" fill="#006D70">LUNGASSIST  /  HỆ THỐNG XỬ LÝ ẢNH CT</text>
+<text x="1225" y="61" font-family="Segoe UI,Arial,sans-serif" text-anchor="end" font-size="17" font-weight="600" fill="#465F70">01 / 05</text>
+<text x="52" y="128" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="48" font-weight="700" fill="#12354A">Một ca CT đi qua LungAssist như thế nào?</text>
+<text x="55" y="175" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="23" font-weight="400" fill="#465F70">Đọc từ trái sang phải, từ lúc nhận ảnh đến khi mở lại ca trên PACS.</text>
+<rect x="55" y="247" width="263" height="254" rx="12" fill="#F0F4F6" stroke="none" stroke-width="1.5"/>
+<g transform="translate(73 267)" stroke="#006D70" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+<rect x="6" y="3" width="77" height="80" rx="16"/>
+<circle cx="45" cy="39" r="24"/>
+<circle cx="45" cy="39" r="14"/>
+<path d="M40 51h11l14 23H28z"/>
+</g>
+<text x="73" y="397" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="28" font-weight="650" fill="#12354A">Nhận ảnh CT</text>
+<text x="73" y="434" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="19" font-weight="400" fill="#465F70">Máy CT gửi ảnh DICOM</text>
+<text x="73" y="461" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="19" font-weight="400" fill="#465F70">hoặc tải tệp qua web.</text>
+<path d="M322 373 L350 373" fill="none" stroke="#006D70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M340.3465918192059 378.2736809246462 L350 373 L340.3465918192059 367.7263190753538" fill="none" stroke="#006D70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="357" y="247" width="263" height="254" rx="12" fill="#F0F4F6" stroke="none" stroke-width="1.5"/>
+<g transform="translate(375 267)" stroke="#006D70" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="44" cy="17" rx="34" ry="12"/>
+<path d="M10 17v50c0 17 68 17 68 0V17M10 35c0 16 68 16 68 0M10 51c0 16 68 16 68 0"/>
+</g>
+<text x="375" y="397" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="28" font-weight="650" fill="#12354A">Lưu ca chụp</text>
+<text x="375" y="434" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="19" font-weight="400" fill="#465F70">Orthanc lưu ảnh gốc</text>
+<text x="375" y="461" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="19" font-weight="400" fill="#465F70">và báo khi ca ổn định.</text>
+<path d="M624 373 L652 373" fill="none" stroke="#006D70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M642.3465918192059 378.2736809246462 L652 373 L642.3465918192059 367.7263190753538" fill="none" stroke="#006D70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="659" y="247" width="263" height="254" rx="12" fill="#E8F5F2" stroke="none" stroke-width="1.5"/>
+<g transform="translate(677 267)" stroke="#006D70" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+<rect x="18" y="17" width="54" height="54" rx="7"/>
+<rect x="30" y="29" width="30" height="30" rx="3"/>
+<path d="M29 7v10m16-10v10m16-10v10M29 72v10m16-10v10m16-10v10M7 28h11M7 44h11M7 60h11m54-32h11M72 44h11M72 60h11"/>
+</g>
+<text x="677" y="397" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="28" font-weight="650" fill="#12354A">Phân tích thử</text>
+<text x="677" y="434" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="19" font-weight="400" fill="#465F70">Worker kiểm tra ảnh rồi</text>
+<text x="677" y="461" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="19" font-weight="400" fill="#465F70">tạo hai nốt giả lập.</text>
+<path d="M926 373 L954 373" fill="none" stroke="#006D70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M944.3465918192059 378.2736809246462 L954 373 L944.3465918192059 367.7263190753538" fill="none" stroke="#006D70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="961" y="247" width="263" height="254" rx="12" fill="#F0F4F6" stroke="none" stroke-width="1.5"/>
+<g transform="translate(979 267)" stroke="#006D70" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+<rect x="4" y="7" width="83" height="58" rx="6"/>
+<path d="M36 79h20M45 65v14M15 50l12-13 10 6 16-20 9 7 11-10"/>
+</g>
+<text x="979" y="397" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="28" font-weight="650" fill="#12354A">Tra cứu kết quả</text>
+<text x="979" y="434" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="19" font-weight="400" fill="#465F70">Trong cùng ca có ảnh gốc,</text>
+<text x="979" y="461" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="19" font-weight="400" fill="#465F70">vùng đánh dấu và báo cáo.</text>
+<rect x="55" y="545" width="1169" height="63" rx="12" fill="#12354A" stroke="none" stroke-width="1.5"/>
+<text x="80" y="585" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="23" font-weight="650" fill="#FFFFFF">Phạm vi bản demo</text>
+<text x="340" y="585" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="23" font-weight="400" fill="#FFFFFF">Kiểm tra đường đi của dữ liệu bằng mô hình mô phỏng.</text>
+<path d="M55 649 H1225" fill="none" stroke="#C7D5D8" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="55" y="684" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="16" font-weight="400" fill="#465F70">PACS là hệ thống lưu trữ ảnh y khoa. DICOM là định dạng ảnh và kết quả của ca chụp.</text>
+<text x="1225" y="684" font-family="Segoe UI,Arial,sans-serif" text-anchor="end" font-size="16" font-weight="600" fill="#006D70">LungAssist  ·  Phase 1</text>
+</svg></article>
+<article hidden><svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1280 720" role="img" aria-label="Năm dịch vụ phối hợp ra sao?">
+<rect x="0" y="0" width="1280" height="720" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1280" height="10" rx="0" fill="#006D70" stroke="none" stroke-width="1.5"/>
+<text x="55" y="61" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="17" font-weight="700" fill="#006D70">LUNGASSIST  /  HỆ THỐNG XỬ LÝ ẢNH CT</text>
+<text x="1225" y="61" font-family="Segoe UI,Arial,sans-serif" text-anchor="end" font-size="17" font-weight="600" fill="#465F70">02 / 05</text>
+<text x="52" y="128" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="48" font-weight="700" fill="#12354A">Năm dịch vụ phối hợp ra sao?</text>
+<text x="55" y="175" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="23" font-weight="400" fill="#465F70">Docker Compose khởi chạy kho ảnh, bộ nhận ca, hàng đợi, worker và API quản trị.</text>
+<rect x="55" y="275" width="252" height="92" rx="12" fill="#E8F5F2" stroke="none" stroke-width="1.5"/>
+<text x="73" y="311" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="25" font-weight="650" fill="#12354A">Orthanc</text>
+<text x="73" y="342" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="18" font-weight="400" fill="#465F70">Kho ảnh PACS</text>
+<rect x="360" y="275" width="240" height="92" rx="12" fill="#F0F4F6" stroke="none" stroke-width="1.5"/>
+<text x="378" y="311" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="25" font-weight="650" fill="#12354A">Gateway</text>
+<text x="378" y="342" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="18" font-weight="400" fill="#465F70">Theo dõi ca ổn định</text>
+<rect x="654" y="275" width="225" height="92" rx="12" fill="#F0F4F6" stroke="none" stroke-width="1.5"/>
+<text x="672" y="311" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="25" font-weight="650" fill="#12354A">Redis</text>
+<text x="672" y="342" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="18" font-weight="400" fill="#465F70">Hàng đợi tác vụ</text>
+<rect x="947" y="275" width="278" height="92" rx="12" fill="#E8F5F2" stroke="none" stroke-width="1.5"/>
+<text x="965" y="311" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="25" font-weight="650" fill="#12354A">AI worker</text>
+<text x="965" y="342" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="18" font-weight="400" fill="#465F70">Nhận việc qua Celery</text>
+<path d="M308 321 L351 321" fill="none" stroke="#006D70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M341.3465918192059 326.2736809246462 L351 321 L341.3465918192059 315.7263190753538" fill="none" stroke="#006D70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M602 321 L646 321" fill="none" stroke="#006D70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M636.3465918192059 326.2736809246462 L646 321 L636.3465918192059 315.7263190753538" fill="none" stroke="#006D70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M880 321 L938 321" fill="none" stroke="#006D70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M928.3465918192059 326.2736809246462 L938 321 L928.3465918192059 315.7263190753538" fill="none" stroke="#006D70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="55" y="592" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="17" font-weight="600" fill="#006D70">DICOM · 4242     Web · 8042</text>
+<path d="M1087 275 L1087 219 L179 219 L179 268" fill="none" stroke="#006D70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M173.72631907535376 258.3465918192059 L179 268 L184.27368092464624 258.3465918192059" fill="none" stroke="#006D70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="414" y="202" width="441" height="30" rx="12" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<text x="634" y="225" font-family="Segoe UI,Arial,sans-serif" text-anchor="middle" font-size="20" font-weight="600" fill="#006D70">Worker gửi SEG và SR về cùng ca</text>
+<path d="M179 367 L179 406 L1087 406 L1087 374" fill="none" stroke="#006D70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1092.2736809246462 383.6534081807941 L1087 374 L1081.7263190753538 383.6534081807941" fill="none" stroke="#006D70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="412" y="390" width="450" height="31" rx="12" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<text x="638" y="412" font-family="Segoe UI,Arial,sans-serif" text-anchor="middle" font-size="19" font-weight="600" fill="#006D70">Worker tải ảnh CT trực tiếp từ Orthanc</text>
+<rect x="580" y="482" width="299" height="86" rx="12" fill="#F0F4F6" stroke="none" stroke-width="1.5"/>
+<text x="598" y="518" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="25" font-weight="650" fill="#12354A">Backend · FastAPI</text>
+<text x="598" y="549" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="18" font-weight="400" fill="#465F70">Chạy lại ca, tra trạng thái</text>
+<path d="M844 482 L844 374" fill="none" stroke="#465F70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M849.3 383.7 L844 374 L838.7 383.7" fill="none" stroke="#465F70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="580" y="599" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="19" font-weight="400" fill="#465F70">Quản trị viên · cổng 8000</text>
+<rect x="947" y="482" width="278" height="86" rx="12" fill="#F0F4F6" stroke="none" stroke-width="1.5"/>
+<text x="965" y="518" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="25" font-weight="650" fill="#12354A">shared_data</text>
+<text x="965" y="549" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="18" font-weight="400" fill="#465F70">Lưu JSON và nhật ký</text>
+<path d="M1134 367 L1134 473" fill="none" stroke="#465F70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1128.7263190753538 463.3465918192059 L1134 473 L1139.2736809246462 463.3465918192059" fill="none" stroke="#465F70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="55" y="514" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="22" font-weight="650" fill="#12354A">Kho lưu trữ ảnh gốc</text>
+<text x="55" y="546" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="19" font-weight="400" fill="#465F70">Volume orthanc-data</text>
+<path d="M55 649 H1225" fill="none" stroke="#C7D5D8" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="55" y="684" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="16" font-weight="400" fill="#465F70">Gateway gửi mã ca vào hàng đợi. Redis cũng giữ trạng thái tác vụ và khóa chống xếp trùng trong 7 ngày.</text>
+<text x="1225" y="684" font-family="Segoe UI,Arial,sans-serif" text-anchor="end" font-size="16" font-weight="600" fill="#006D70">LungAssist  ·  Phase 1</text>
+</svg></article>
+<article hidden><svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1280 720" role="img" aria-label="Khi nào một ca được phân tích?">
+<rect x="0" y="0" width="1280" height="720" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1280" height="10" rx="0" fill="#006D70" stroke="none" stroke-width="1.5"/>
+<text x="55" y="61" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="17" font-weight="700" fill="#006D70">LUNGASSIST  /  HỆ THỐNG XỬ LÝ ẢNH CT</text>
+<text x="1225" y="61" font-family="Segoe UI,Arial,sans-serif" text-anchor="end" font-size="17" font-weight="600" fill="#465F70">03 / 05</text>
+<text x="52" y="128" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="48" font-weight="700" fill="#12354A">Khi nào một ca được phân tích?</text>
+<text x="55" y="175" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="23" font-weight="400" fill="#465F70">Các ngưỡng dưới đây là cấu hình của bản demo.</text>
+<rect x="55" y="274" width="254" height="92" rx="12" fill="#F0F4F6" stroke="none" stroke-width="1.5"/>
+<text x="73" y="310" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="25" font-weight="650" fill="#12354A">Chọn chuỗi CT</text>
+<text x="73" y="341" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="18" font-weight="400" fill="#465F70">Ưu tiên chuỗi nhiều lát nhất</text>
+<path d="M309 319 L354 319" fill="none" stroke="#006D70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M344.3465918192059 324.2736809246462 L354 319 L344.3465918192059 313.7263190753538" fill="none" stroke="#006D70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="364" y="244" width="332" height="164" rx="12" fill="#E8F5F2" stroke="none" stroke-width="1.5"/>
+<text x="385" y="281" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="28" font-weight="700" fill="#12354A">Đủ điều kiện?</text>
+<text x="385" y="318" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="21" font-weight="400" fill="#12354A">Có ít nhất 30 lát CT</text>
+<text x="385" y="350" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="21" font-weight="400" fill="#12354A">Độ dày hiệu dụng ≤ 2,5 mm</text>
+<text x="385" y="382" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="19" font-weight="400" fill="#12354A">Kiểm tra khoảng trống giữa lát</text>
+<path d="M696 317 L846 317" fill="none" stroke="#006D70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M836.3465918192059 322.2736809246462 L846 317 L836.3465918192059 311.7263190753538" fill="none" stroke="#006D70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="750" y="303" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="19" font-weight="650" fill="#006D70">Đạt</text>
+<rect x="854" y="270" width="369" height="96" rx="12" fill="#E8F5F2" stroke="none" stroke-width="1.5"/>
+<text x="872" y="306" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="25" font-weight="650" fill="#12354A">Chạy mô hình giả lập</text>
+<text x="872" y="337" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="18" font-weight="400" fill="#465F70">Tạo vùng đánh dấu và số đo</text>
+<path d="M1038 366 L1038 443" fill="none" stroke="#006D70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1032.7263190753538 433.3465918192059 L1038 443 L1043.2736809246462 433.3465918192059" fill="none" stroke="#006D70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="854" y="452" width="369" height="95" rx="12" fill="#E8F5F2" stroke="none" stroke-width="1.5"/>
+<text x="872" y="488" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="25" font-weight="650" fill="#12354A">Gửi SEG + SR</text>
+<text x="872" y="519" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="18" font-weight="400" fill="#465F70">Trả kết quả về Orthanc</text>
+<path d="M530 409 L530 444" fill="none" stroke="#805117" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M524.7263190753538 434.3465918192059 L530 444 L535.2736809246462 434.3465918192059" fill="none" stroke="#805117" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="365" y="452" width="331" height="95" rx="12" fill="#FBF1DD" stroke="none" stroke-width="1.5"/>
+<text x="383" y="488" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="25" font-weight="650" fill="#12354A">Bỏ qua ca</text>
+<text x="383" y="519" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="18" font-weight="400" fill="#465F70">Ghi nhật ký kèm lý do</text>
+<text x="551" y="438" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="17" font-weight="400" fill="#805117">Thiếu chuỗi hoặc sai ngưỡng</text>
+<text x="56" y="594" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="21" font-weight="400" fill="#465F70">Tắt phân tích → bỏ qua ca.     Lỗi kết nối PACS → Celery thử lại tối đa 3 lần.</text>
+<path d="M55 649 H1225" fill="none" stroke="#C7D5D8" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="55" y="684" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="16" font-weight="400" fill="#465F70">Độ dày hiệu dụng lấy giá trị lớn hơn giữa độ dày khai báo và khoảng cách lát trung vị. Khoảng hở > 1,5 lần trung vị bị gắn cờ.</text>
+<text x="1225" y="684" font-family="Segoe UI,Arial,sans-serif" text-anchor="end" font-size="16" font-weight="600" fill="#006D70">LungAssist  ·  Phase 1</text>
+</svg></article>
+<article hidden><svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1280 720" role="img" aria-label="Hai ca mẫu để đối chiếu khi trình diễn">
+<rect x="0" y="0" width="1280" height="720" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1280" height="10" rx="0" fill="#006D70" stroke="none" stroke-width="1.5"/>
+<text x="55" y="61" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="17" font-weight="700" fill="#006D70">LUNGASSIST  /  HỆ THỐNG XỬ LÝ ẢNH CT</text>
+<text x="1225" y="61" font-family="Segoe UI,Arial,sans-serif" text-anchor="end" font-size="17" font-weight="600" fill="#465F70">04 / 05</text>
+<text x="52" y="128" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="48" font-weight="700" fill="#12354A">Hai ca mẫu để đối chiếu khi trình diễn</text>
+<text x="55" y="175" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="23" font-weight="400" fill="#465F70">Kết quả mong đợi của kịch bản kiểm thử đầu cuối trên Orthanc.</text>
+<rect x="55" y="225" width="1169" height="158" rx="12" fill="#E8F5F2" stroke="none" stroke-width="1.5"/>
+<rect x="55" y="407" width="1169" height="147" rx="12" fill="#FBF1DD" stroke="none" stroke-width="1.5"/>
+<text x="81" y="263" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="18" font-weight="700" fill="#006D70">CA A  /  ĐỦ ĐIỀU KIỆN</text>
+<text x="81" y="319" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="32" font-weight="650" fill="#12354A">40 lát · 1,5 mm</text>
+<path d="M358 308 L450 308" fill="none" stroke="#006D70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M440.3465918192059 313.2736809246462 L450 308 L440.3465918192059 302.7263190753538" fill="none" stroke="#006D70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="481" y="295" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="35" font-weight="700" fill="#12354A">CT gốc  +  SEG  +  SR</text>
+<text x="482" y="340" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="22" font-weight="400" fill="#465F70">SEG khoanh vùng mô phỏng. SR ghi đường kính và thể tích.</text>
+<text x="81" y="446" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="18" font-weight="700" fill="#805117">CA B  /  LÁT QUÁ DÀY</text>
+<text x="81" y="501" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="32" font-weight="650" fill="#12354A">40 lát · 5 mm</text>
+<path d="M358 490 L450 490" fill="none" stroke="#805117" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M440.3465918192059 495.2736809246462 L450 490 L440.3465918192059 484.7263190753538" fill="none" stroke="#805117" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="481" y="478" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="33" font-weight="700" fill="#12354A">Chỉ có CT gốc</text>
+<text x="482" y="520" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="22" font-weight="400" fill="#465F70">Nhật ký ghi lý do bỏ qua vì lát cắt vượt ngưỡng.</text>
+<text x="55" y="605" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="21" font-weight="400" fill="#465F70">Trong ca A, bài test còn so sánh từng tệp CT trước và sau bằng mã băm SHA-256.</text>
+<path d="M55 649 H1225" fill="none" stroke="#C7D5D8" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="55" y="684" font-family="Segoe UI,Arial,sans-serif" text-anchor="start" font-size="16" font-weight="400" fill="#465F70">Nguồn kịch bản: tests/e2e_orthanc.py và tests/synth_ct.py  ·  Dữ liệu CT tổng hợp</text>
+<text x="1225" y="684" font-family="Segoe UI,Arial,sans-serif" text-anchor="end" font-size="16" font-weight="600" fill="#006D70">LungAssist  ·  Phase 1</text>
+</svg></article>
+<article hidden><svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1280 720" role="img" aria-label="Đầu ra và thời gian worker của bốn ca demo">
+<rect x="0" y="0" width="1280" height="720" rx="4" fill="white"/>
+<rect x="0" y="0" width="1280" height="10" rx="4" fill="#006D70"/>
+<text x="55" y="61" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="700" fill="#006D70">LUNGASSIST  /  KẾT QUẢ CHẠY DEMO</text>
+<text x="1161" y="61" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#12354A">05 / 05</text>
+<text x="55" y="130" font-family="Segoe UI,Arial,sans-serif" font-size="48" font-weight="700" fill="#12354A">Bốn ca CT cho kết quả gì?</text>
+<text x="55" y="175" font-family="Segoe UI,Arial,sans-serif" font-size="23" font-weight="400" fill="#12354A">Nhật ký ngày 14/11/2026  ·  Mỗi dòng là một ca, theo thứ tự worker ghi nhận.</text>
+<text x="55" y="256" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="650" fill="#006D70">Ca</text>
+<text x="150" y="256" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="650" fill="#006D70">Quyết định</text>
+<text x="540" y="256" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="650" fill="#006D70">Gửi về PACS</text>
+<text x="825" y="256" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="650" fill="#006D70">Thời gian worker (giây)</text>
+<text x="55" y="310" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#12354A">01</text>
+<text x="150" y="310" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="400" fill="#12354A">Phân tích bằng mô hình giả</text>
+<text x="540" y="310" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="400" fill="#12354A">2 tệp DICOM</text>
+<rect x="825" y="290" width="284.62" height="22" rx="4" fill="#006D70"/>
+<text x="1119.62" y="310" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="400" fill="#12354A">1,07</text>
+<text x="55" y="374" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#12354A">02</text>
+<text x="150" y="374" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="400" fill="#12354A">Bỏ qua vì lát dày</text>
+<text x="540" y="374" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="400" fill="#12354A">0 tệp</text>
+<rect x="825" y="354" width="162.26" height="22" rx="4" fill="#916526"/>
+<text x="997.26" y="374" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="400" fill="#12354A">0,61</text>
+<text x="55" y="438" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#12354A">03</text>
+<text x="150" y="438" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="400" fill="#12354A">Phân tích bằng mô hình giả</text>
+<text x="540" y="438" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="400" fill="#12354A">2 tệp DICOM</text>
+<rect x="825" y="418" width="287.28000000000003" height="22" rx="4" fill="#006D70"/>
+<text x="1122.28" y="438" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="400" fill="#12354A">1,08</text>
+<text x="55" y="502" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#12354A">04</text>
+<text x="150" y="502" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="400" fill="#12354A">Bỏ qua vì lát dày</text>
+<text x="540" y="502" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="400" fill="#12354A">0 tệp</text>
+<rect x="825" y="482" width="164.92" height="22" rx="4" fill="#916526"/>
+<text x="999.92" y="502" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="400" fill="#12354A">0,62</text>
+<rect x="825" y="525" width="1.5" height="9" rx="4" fill="#465F70"/>
+<text x="821" y="555" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#12354A">0</text>
+<rect x="958" y="525" width="1.5" height="9" rx="4" fill="#465F70"/>
+<text x="954" y="555" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#12354A">0,5</text>
+<rect x="1091" y="525" width="1.5" height="9" rx="4" fill="#465F70"/>
+<text x="1087" y="555" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#12354A">1</text>
+<rect x="825" y="525" width="305" height="2" rx="4" fill="#465F70"/>
+<rect x="55" y="581" width="1170" height="52" rx="4" fill="#E8F5F2"/>
+<text x="75" y="615" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="650" fill="#12354A">4 ca đầu vào   →   2 ca hoàn tất, 2 ca bỏ qua   →   4 tệp kết quả gửi về PACS</text>
+<text x="55" y="677" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" fill="#12354A">Nguồn: shared_data/audit/audit.jsonl  ·  Thời gian worker chưa bao gồm lúc chờ ca ổn định và chờ trong hàng đợi.</text>
+</svg></article>
+</main>
+<script>
+const buttons = Array.from(document.querySelectorAll('button'));
+const slides = Array.from(document.querySelectorAll('article'));
+let current = 0;
+function select(index) {
+  current = Math.max(0, Math.min(slides.length - 1, index));
+  slides.forEach((slide, i) => slide.hidden = i !== current);
+  buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === current)));
+}
+buttons.forEach((button, i) => button.addEventListener('click', () => select(i)));
+document.addEventListener('keydown', event => {
+  if (event.key === 'ArrowRight') select(current + 1);
+  if (event.key === 'ArrowLeft') select(current - 1);
+});
+</script></html>
