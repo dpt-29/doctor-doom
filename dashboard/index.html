@@ -1,8 +1,54 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Theo dõi ca chụp · LungAssist</title><link rel="stylesheet" href="dashboard.css"><script type="module" src="dashboard.js"></script></head>
-<body><header><div class="bar"><span class="brand"><b class="logo" aria-hidden="true">L</b>LungAssist</span><span class="section">Theo dõi ca chụp</span><span id="source"></span></div></header>
-<main><h1>Theo dõi ca chụp</h1><p class="intro" id="description"></p>
-<div class="overview" id="overview" aria-label="Tổng quan trạng thái"></div>
-<section class="panel"><div class="head"><h2>Danh sách ca</h2><div class="filters"><input id="search" type="search" aria-label="Tìm theo mã bệnh nhân hoặc UID" placeholder="Tìm mã bệnh nhân, UID…"><select id="status" aria-label="Lọc trạng thái"><option value="">Tất cả trạng thái</option></select></div></div>
-<div class="scroll"><table><thead><tr><th scope="col">Mã bệnh nhân / UID</th><th scope="col">Trạng thái</th><th scope="col">Số nốt</th><th scope="col">Trình xem</th></tr></thead><tbody id="rows"></tbody></table></div>
-<p id="message" role="status">Đang tải danh sách ca…</p><button type="button" id="retry" hidden>Thử lại</button></section></main></body></html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Theo dõi ca chụp · LungAssist</title>
+  <link rel="stylesheet" href="dashboard.css">
+  <script type="module" src="dashboard.js"></script>
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <span class="brand"><b class="logo" aria-hidden="true">L</b>LungAssist</span>
+      <span class="section">Trạm làm việc bác sĩ</span>
+      <div class="bar-actions">
+        <button type="button" id="ai-toggle" class="ctrl-btn" hidden>AI: Đang kiểm tra…</button>
+        <button type="button" id="refresh" class="ctrl-btn">Làm mới</button>
+        <span id="source"></span>
+      </div>
+    </div>
+  </header>
+  <main>
+    <h1>Theo dõi ca chụp</h1>
+    <p class="intro" id="description"></p>
+    <div class="overview" id="overview" aria-label="Tổng quan trạng thái"></div>
+    <section class="panel">
+      <div class="head">
+        <h2>Danh sách ca</h2>
+        <div class="filters">
+          <input id="search" type="search" aria-label="Tìm theo mã bệnh nhân hoặc UID" placeholder="Tìm mã bệnh nhân, UID…">
+          <select id="status" aria-label="Lọc trạng thái">
+            <option value="">Tất cả trạng thái</option>
+          </select>
+        </div>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Mã bệnh nhân / UID &amp; Nốt phát hiện</th>
+              <th scope="col">Trạng thái</th>
+              <th scope="col">Số nốt</th>
+              <th scope="col">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p id="message" role="status">Đang tải danh sách ca…</p>
+      <button type="button" id="retry" hidden>Thử lại</button>
+    </section>
+  </main>
+</body>
+</html>

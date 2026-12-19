@@ -70,6 +70,19 @@ class FakeOrthanc:
                     done = last >= (fake.changes[-1]["Seq"] if fake.changes else 0)
                     return self._json({"Changes": sel, "Done": done, "Last": last})
                 parts = u.path.strip("/").split("/")
+                if len(parts) == 1 and parts[0] == "studies":
+                    seen = {}
+                    for raw in fake.instances.values():
+                        ds = pydicom.dcmread(io.BytesIO(raw), stop_before_pixels=True)
+                        uid = str(ds.StudyInstanceUID)
+                        oid = fake.orthanc_id(uid)
+                        if oid not in seen:
+                            seen[oid] = {
+                                "ID": oid,
+                                "MainDicomTags": {"StudyInstanceUID": uid},
+                                "PatientMainDicomTags": {"PatientID": str(getattr(ds, "PatientID", ""))},
+                            }
+                    return self._json(list(seen.values()) if "expand" in q else list(seen.keys()))
                 if len(parts) == 2 and parts[0] == "studies":
                     insts = fake._study_instances(parts[1])
                     if not insts:

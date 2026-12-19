@@ -52,7 +52,7 @@ services:
       - orthanc
     restart: unless-stopped
 
-  # API quản trị và theo dõi (không dành cho bác sĩ đọc phim)
+  # API quản trị và theo dõi (cổng 8000)
   backend:
     build: ./backend
     ports:
@@ -60,8 +60,16 @@ services:
     environment:
       REDIS_URL: redis://redis:6379/0
       CORS_ORIGINS: http://localhost:3000
+      SHARED_DIR: /shared_data
+      ORTHANC_URL: http://orthanc:8042
+      ORTHANC_USER: demo
+      ORTHANC_PASSWORD: demo
+      OHIF_PUBLIC_URL: http://localhost:3001
+    volumes:
+      - ./shared_data:/shared_data
     depends_on:
       - redis
+      - orthanc
     restart: unless-stopped
 
   ohif:
