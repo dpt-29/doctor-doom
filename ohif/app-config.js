@@ -2,17 +2,43 @@
 // Dùng chính trình đọc DICOMweb trong ô SR, chỉ cho Comprehensive3DSR của dự án.
 let createElement;
 let releaseReport;
+const srExtension = '@ohif/extension-cornerstone-dicom-sr';
+const srViewport = srExtension + '.viewportModule.dicom-sr';
+const srHandler = srExtension + '.sopClassHandlerModule.dicom-sr-3d';
+
+// Segmentation của OHIF 3.11 chỉ đăng ký CT, SEG và RT. Giữ nguyên công cụ
+// của chế độ này, bổ sung cùng bộ xử lý Comprehensive3DSR như Basic Viewer.
+const segmentationMode = {
+  id: '@ohif/mode-segmentation',
+  async modeFactory(options) {
+    const [base] = await options.loadModules([segmentationMode.id]);
+    const mode = await base.modeFactory(options);
+    if (mode.sopClassHandlers.includes(srHandler)) return mode;
+    return {
+      ...mode,
+      extensions: { ...mode.extensions, [srExtension]: '^3.0.0' },
+      sopClassHandlers: [...mode.sopClassHandlers, srHandler],
+      routes: mode.routes.map(route => ({
+        ...route,
+        layoutTemplate(args) {
+          const layout = route.layoutTemplate(args);
+          layout.props.viewports.push({ namespace: srViewport, displaySetsToDisplay: [srHandler] });
+          return layout;
+        },
+      })),
+    };
+  },
+};
+
 function isLungReport(set) {
   return set?.instance?.Manufacturer === 'LungAssist'
-    && set.SOPClassHandlerId?.endsWith('.dicom-sr-3d');
+    && set.SOPClassHandlerId === srHandler;
 }
 const lungAssistSR = {
   id: 'lungassist-sr',
   onModeEnter({ extensionManager, servicesManager }) {
     releaseReport?.();
-    const viewport = extensionManager.getModuleEntry(
-      '@ohif/extension-cornerstone-dicom-sr.viewportModule.dicom-sr'
-    );
+    const viewport = extensionManager.getModuleEntry(srViewport);
     if (!viewport) return;
     const Original = viewport.component;
     // Lesion groups referencing a SEG have no per-NUM geometry for OHIF's
@@ -61,7 +87,7 @@ window.config = {
     },
   },
   extensions: [lungAssistSR],
-  modes: [],
+  modes: ['@ohif/mode-longitudinal', segmentationMode],
   defaultDataSourceName: 'orthanc',
   dataSources: [{
     namespace: '@ohif/extension-default.dataSourcesModule.dicomweb',

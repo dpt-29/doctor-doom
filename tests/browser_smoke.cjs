@@ -1,4 +1,4 @@
-// Node + Playwright. Mặc định chỉ đọc. --seeded chỉ dùng trên PACS demo cách ly.
+// --viewer kiểm tra OHIF chỉ đọc. --seeded có ghi, chỉ dùng trên PACS demo cách ly.
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const { chromium } = require("playwright");
@@ -118,23 +118,34 @@ async function checkSeed(page) {
   return href;
 }
 
-async function checkViewer(page, href) {
+async function checkViewer(page, href, mode) {
+  const prefix = mode === "viewer" ? "ohif" : "ohif-" + mode;
   await page.goto(href);
-  await page.getByText("Skip all", {exact:true}).first().click({timeout:12000}).catch(() => {});
-  await page.getByText("Confirm and hide", {exact:true}).first().click({timeout:3000}).catch(() => {});
+  await page.getByText("SR", {exact:true}).first().waitFor();
+  await page.getByText("Skip all", {exact:true}).first().click({timeout:2500}).catch(() => {});
+  await page.getByText("Confirm and hide", {exact:true}).first().click({timeout:1500}).catch(() => {});
+  const sr = await page.evaluate(() => {
+    const set = window.services.displaySetService.getActiveDisplaySets()
+      .find(item => item.Modality === "SR" && Number(item.SeriesNumber) === 902);
+    return { handler: set?.SOPClassHandlerId, series: set?.SeriesInstanceUID };
+  });
+  assert.match(sr.handler, /\.dicom-sr-3d$/, mode + " must support SR 902");
   await page.getByText("SEG",{exact:true}).first().dblclick();
   await page.getByText("Yes",{exact:true}).first().click();
   await page.waitForFunction(() => !document.body.innerText.includes("Do you want to open this Segmentation?"));
   await page.waitForTimeout(1000);
-  await capture(page, "ohif-seg");
+  await capture(page, prefix + "-seg");
   await page.getByText("SR",{exact:true}).first().dblclick();
   const report = page.frameLocator('iframe[title*="SR"]');
   await report.locator("#reports section").first().waitFor();
+  const source = new URL(await page.locator('iframe[title*="SR"]').getAttribute("src"), href);
+  assert.equal(source.searchParams.get("study"), new URL(href).searchParams.get("StudyInstanceUIDs"));
+  assert.equal(source.searchParams.get("series"), sr.series);
   assert.equal(await report.locator("#reports section").count(), 2);
   assert.match(await report.locator("#reports").innerText(), /8.4 mm/);
   assert.equal(await page.getByText("Show Details", {exact:true}).count(), 0);
-  await capture(page, "ohif-sr");
-  console.log("PASS OHIF, SEG and embedded SR");
+  await capture(page, prefix + "-sr");
+  console.log("PASS " + mode + ", SEG 901 and embedded SR 902");
 }
 
 (async () => {
@@ -151,7 +162,17 @@ async function checkViewer(page, href) {
     assert.match(config.headers()["cache-control"], /no-store/);
     await checkMock(page);
     await checkDegraded(page);
-    if (seeded) await checkViewer(page, await checkSeed(page));
+    if (seeded || process.argv.includes("--viewer")) {
+      const href = seeded ? await checkSeed(page) :
+        (await (await page.request.get(base + "api/studies")).json()).studies
+          .find(s => s.patient_id === "SEED-CT-OK")?.ohif_url;
+      assert(href, "Missing SEED-CT-OK study");
+      for (const mode of ["segmentation", "viewer"]) {
+        const dest = new URL(href);
+        dest.pathname = "/" + mode;
+        await checkViewer(page, dest.href, mode);
+      }
+    }
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
