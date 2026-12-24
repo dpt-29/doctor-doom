@@ -239,3 +239,71 @@ def test_seed_synthetic_uploads_three_cases_and_restores_toggle(monkeypatch):
         assert toggled == [False, True]
     finally:
         fake_orthanc.stop()
+
+
+def test_studies_exposes_step_seconds_and_live_processing(tmp_path, monkeypatch):
+    monkeypatch.setattr(backend, "SHARED_DIR", str(tmp_path))
+    monkeypatch.setattr(backend, "ORTHANC_URL", "http://127.0.0.1:1")
+
+    uid_done = "1.2.840.10008.9.1"
+    uid_running = "1.2.840.10008.9.2"
+    audit_dir = tmp_path / "audit"
+    audit_dir.mkdir(parents=True)
+    (audit_dir / "audit.jsonl").write_text(
+        json.dumps({
+            "ts": "2026-12-21T08:00:00+00:00",
+            "study_uid": uid_done,
+            "orthanc_id": "aaaaaaaa-bbbbbbbb-cccccccc-dddddddd-eeeeeeee",
+            "status": "COMPLETED",
+            "n_findings": 2,
+            "seconds": 1.25,
+            "step_seconds": {"Tải ảnh": 0.4, "Suy luận": 0.5, "Trả kết quả": 0.35},
+        }) + "\n",
+        encoding="utf-8",
+    )
+    run_dir = tmp_path / uid_running
+    run_dir.mkdir(parents=True)
+    (run_dir / "status.json").write_text(
+        json.dumps({
+            "study_uid": uid_running,
+            "orthanc_id": "11111111-22222222-33333333-44444444-55555555",
+            "status": "PROCESSING",
+            "step": "Đang chạy mô hình",
+            "step_seconds": {"Tải ảnh": 0.31, "Kiểm tra đầu vào": 0.05},
+            "updated_at": "2026-12-21T08:05:00+00:00",
+        }),
+        encoding="utf-8",
+    )
+
+    client = TestClient(backend.app)
+    res = client.get("/api/studies")
+    assert res.status_code == 200
+    by_uid = {s["study_uid"]: s for s in res.json()["studies"]}
+    assert by_uid[uid_done]["step_seconds"] == {"Tải ảnh": 0.4, "Suy luận": 0.5, "Trả kết quả": 0.35}
+    assert by_uid[uid_running]["status"] == "PROCESSING"
+    assert by_uid[uid_running]["current_step"] == "Đang chạy mô hình"
+    assert by_uid[uid_running]["step_seconds"]["Tải ảnh"] == 0.31
+
+
+def test_benchmark_sizes_local_and_report(tmp_path):
+    import benchmark_sizes
+
+    rows = benchmark_sizes.run_local_benchmark(sizes=(30, 50), shared_dir=tmp_path)
+    assert len(rows) == 2
+    assert [r["slices"] for r in rows] == [30, 50]
+    for r in rows:
+        assert r["status"] == "COMPLETED"
+        assert "Tải ảnh" in r["step_seconds"] and "Suy luận" in r["step_seconds"]
+    report = benchmark_sizes.format_report(rows)
+    assert "30" in report and "50" in report and "Suy luận" in report
+
+
+def test_benchmark_sizes_supports_512_resolution(tmp_path):
+    import benchmark_sizes
+
+    rows = benchmark_sizes.run_local_benchmark(sizes=(30,), resolution=512, shared_dir=tmp_path)
+    assert len(rows) == 1
+    assert rows[0]["resolution"] == "512x512"
+    assert rows[0]["status"] == "COMPLETED"
+    report = benchmark_sizes.format_report(rows)
+    assert "512x512" in report

@@ -11,16 +11,17 @@ from pydicom.errors import InvalidDicomError
 
 
 def read_dicom_dir(directory: Path) -> list:
-    """Đọc mọi file DICOM hợp lệ trong thư mục (đệ quy), bỏ qua file khác."""
+    """Đọc header mọi file DICOM hợp lệ trong thư mục (không nạp PixelData vào RAM sớm)."""
     datasets = []
     for p in sorted(Path(directory).rglob("*")):
         if not p.is_file():
             continue
         try:
-            ds = pydicom.dcmread(str(p))
+            ds = pydicom.dcmread(str(p), stop_before_pixels=True)
         except (InvalidDicomError, OSError, ValueError):
             continue
         if "SOPInstanceUID" in ds and "SeriesInstanceUID" in ds:
+            ds._source_path = str(p)
             datasets.append(ds)
     return datasets
 
@@ -62,11 +63,17 @@ class Series:
         return float(p[0]), float(p[1]), float(p[2])
 
     def load_hu(self) -> np.ndarray:
-        """Khối ảnh (n, hàng, cột) đã đổi sang đơn vị HU. Mô hình thật sẽ dùng hàm này."""
+        """Khối ảnh (n, hàng, cột) đã đổi sang đơn vị HU. Nạp PixelData theo từng lát khi cần."""
         slices = []
         for ds in self.datasets:
-            arr = ds.pixel_array.astype(np.float32)
-            arr = arr * float(getattr(ds, "RescaleSlope", 1)) + float(getattr(ds, "RescaleIntercept", 0))
+            src = ds
+            if "PixelData" not in ds:
+                source_path = getattr(ds, "_source_path", None)
+                if not source_path:
+                    raise ValueError(f"Thiếu PixelData cho lát {getattr(ds, 'SOPInstanceUID', '?')}")
+                src = pydicom.dcmread(source_path)
+            arr = src.pixel_array.astype(np.float32)
+            arr = arr * float(getattr(src, "RescaleSlope", 1)) + float(getattr(src, "RescaleIntercept", 0))
             slices.append(arr)
         return np.stack(slices, axis=0)
 
@@ -79,7 +86,8 @@ def select_ct_series(datasets: list):
             continue
         if "ImagePositionPatient" not in ds or "ImageOrientationPatient" not in ds:
             continue
-        if "PixelData" not in ds:
+        has_image_meta = "PixelData" in ds or ("Rows" in ds and "Columns" in ds and "BitsAllocated" in ds)
+        if not has_image_meta:
             continue
         groups[ds.SeriesInstanceUID].append(ds)
     if not groups:

@@ -41,21 +41,23 @@ class OrthancClient:
         dest = Path(dest)
         dest.mkdir(parents=True, exist_ok=True)
         zip_path = dest / "_study.zip"
-        r = self._get(f"/studies/{orthanc_id}/archive", stream=True)
-        with open(zip_path, "wb") as f:
-            for chunk in r.iter_content(chunk_size=1 << 20):
-                f.write(chunk)
+        with self._get(f"/studies/{orthanc_id}/archive", stream=True) as r:
+            with open(zip_path, "wb") as f:
+                for chunk in r.iter_content(chunk_size=1 << 20):
+                    if chunk:
+                        f.write(chunk)
         with zipfile.ZipFile(zip_path) as z:
             z.extractall(dest)   # zipfile tự loại bỏ đường dẫn tuyệt đối và ".."
         zip_path.unlink()
 
     def upload_instance(self, path: Path) -> dict:
         """Gửi một file DICOM vào PACS (Orthanc: POST /instances)."""
-        r = self.session.post(
-            self.base + "/instances",
-            data=Path(path).read_bytes(),
-            headers={"Content-Type": "application/dicom"},
-            timeout=self.timeout,
-        )
+        with open(path, "rb") as f:
+            r = self.session.post(
+                self.base + "/instances",
+                data=f,
+                headers={"Content-Type": "application/dicom"},
+                timeout=self.timeout,
+            )
         r.raise_for_status()
         return r.json()

@@ -41,3 +41,4 @@ class AnalysisResult(BaseModel):
     findings: list[Finding] = []
     processed_at: str = ""
     processing_seconds: Optional[float] = None
+    step_seconds: dict[str, float] = Field(default_factory=dict)

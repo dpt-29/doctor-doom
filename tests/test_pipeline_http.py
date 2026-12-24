@@ -108,3 +108,71 @@ def test_temporary_images_are_removed_after_success(orthanc, shared_dir):
     study_dir = shared_dir / str(datasets[0].StudyInstanceUID)
     assert not (study_dir / "dicom").exists() and not (study_dir / "out").exists()   # NFR-SEC-003
     assert (study_dir / "ai_result.json").exists()
+
+
+def test_pipeline_records_step_seconds_and_live_processing_status(orthanc, shared_dir):
+    import json
+    from pipeline import predict as predict_module
+
+    datasets = make_study(40, 1.5)
+    uid = str(datasets[0].StudyInstanceUID)
+    oid = orthanc.add_study(datasets, to_bytes)
+    seen_processing = {}
+
+    def spy_predict(series):
+        status_file = shared_dir / uid / "status.json"
+        assert status_file.is_file()
+        seen_processing.update(json.loads(status_file.read_text(encoding="utf-8")))
+        return predict_module.predict(series)
+
+    result = run_pipeline(oid, _client(orthanc), predict_fn=spy_predict, is_enabled_fn=lambda: True)
+
+    assert seen_processing["status"] == "PROCESSING"
+    assert "Tải ảnh" in seen_processing["step_seconds"]
+    assert "Kiểm tra đầu vào" in seen_processing["step_seconds"]
+    assert not (shared_dir / uid / "status.json").exists()
+
+    expected_steps = {"Tải ảnh", "Kiểm tra đầu vào", "Suy luận", "Tạo SEG/SR", "Trả kết quả"}
+    assert expected_steps.issubset(result.step_seconds.keys())
+    audit_lines = (shared_dir / "audit" / "audit.jsonl").read_text(encoding="utf-8").strip().splitlines()
+    last_event = json.loads(audit_lines[-1])
+    assert expected_steps.issubset(last_event["step_seconds"].keys())
+
+
+def test_read_dicom_dir_lazy_pixels_and_load_hu_512(tmp_path):
+    import numpy as np
+    from pipeline.series import read_dicom_dir, select_ct_series
+
+    datasets = make_study(n_slices=5, thickness=1.5, rows=512, cols=512)
+    for i, ds in enumerate(datasets):
+        (tmp_path / f"{i:03d}.dcm").write_bytes(to_bytes(ds))
+
+    loaded = read_dicom_dir(tmp_path)
+    assert len(loaded) == 5
+    # Đọc header trước, chưa nạp PixelData vào RAM cho đến khi thật sự cần load_hu()
+    assert "PixelData" not in loaded[0]
+
+    series = select_ct_series(loaded)
+    assert series is not None and series.rows == 512 and series.cols == 512
+    hu = series.load_hu()
+    assert hu.shape == (5, 512, 512) and hu.dtype == np.float32
+
+
+def test_512x512_pipeline_produces_compact_seg(orthanc):
+    datasets = make_study(n_slices=35, thickness=1.5, rows=512, cols=512)
+    study_uid = str(datasets[0].StudyInstanceUID)
+    oid = orthanc.add_study(datasets, to_bytes)
+
+    result = run_pipeline(oid, _client(orthanc), is_enabled_fn=lambda: True)
+
+    assert result.status == "COMPLETED"
+    assert len(result.findings) == 2
+    seg_datasets = [
+        pydicom.dcmread(io.BytesIO(raw), stop_before_pixels=True)
+        for raw in orthanc.instances.values()
+        if str(pydicom.dcmread(io.BytesIO(raw), stop_before_pixels=True).StudyInstanceUID) == study_uid
+        and pydicom.dcmread(io.BytesIO(raw), stop_before_pixels=True).Modality == "SEG"
+    ]
+    assert len(seg_datasets) == 1
+    # omit_empty_frames=True: chỉ lưu các lát có nốt thay vì 35 * 2 = 70 frame
+    assert int(seg_datasets[0].NumberOfFrames) < 35 * 2

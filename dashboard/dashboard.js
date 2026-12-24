@@ -154,6 +154,7 @@ function studyRow(study) {
   const summary = element("summary", study.patient_id || "Chưa có mã bệnh nhân");
   details.append(summary);
   details.append(element("small", study.study_uid, "uid"));
+  if (study.current_step) details.append(element("small", "Bước hiện tại: " + study.current_step));
   if (study.reason) details.append(element("small", "Lý do: " + study.reason));
   if (Number.isFinite(study.seconds)) {
     details.append(element("small", "Thời gian xử lý · " + study.seconds.toLocaleString("vi-VN") + " giây"));

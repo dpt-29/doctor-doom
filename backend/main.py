@@ -142,6 +142,24 @@ def _ohif_url(study_uid: str) -> str:
     return f"{OHIF_PUBLIC_URL.rstrip('/')}/viewer?StudyInstanceUIDs={study_uid}"
 
 
+def _scan_processing_statuses() -> dict[str, dict]:
+    """Đọc các file <SHARED_DIR>/<study_uid>/status.json của các ca đang chạy."""
+    base = Path(SHARED_DIR)
+    if not base.is_dir():
+        return {}
+    active: dict[str, dict] = {}
+    for entry in base.iterdir():
+        if not entry.is_dir():
+            continue
+        uid = entry.name
+        if not DICOM_UID_RE.match(uid) or len(uid) > 64:
+            continue
+        data = _read_json_file(entry / "status.json")
+        if data and data.get("status") == "PROCESSING":
+            active[uid] = data
+    return active
+
+
 @app.get("/api/health")
 async def health():
     return {"status": "ok"}
@@ -161,24 +179,41 @@ async def list_studies():
         latest_by_uid[uid] = ev
 
     orthanc_by_uid, _ = _fetch_orthanc_studies()
-    all_uids = set(latest_by_uid.keys()) | set(orthanc_by_uid.keys())
+    processing_by_uid = _scan_processing_statuses()
+    all_uids = set(latest_by_uid.keys()) | set(orthanc_by_uid.keys()) | set(processing_by_uid.keys())
 
     studies = []
     base = Path(SHARED_DIR)
     for uid in all_uids:
         ev = latest_by_uid.get(uid)
         o_info = orthanc_by_uid.get(uid) or {}
+        proc = processing_by_uid.get(uid)
         study_dir = base / uid if (DICOM_UID_RE.match(uid) and len(uid) <= 64) else None
 
         ai_data = _read_json_file(study_dir / "ai_result.json") if study_dir else None
         review_data = (_read_json_file(study_dir / "review.json") if study_dir else None) or {}
         findings = ai_data.get("findings", []) if isinstance(ai_data, dict) and isinstance(ai_data.get("findings"), list) else []
 
-        if ev:
+        current_step = None
+        if proc:
+            status = "PROCESSING"
+            orthanc_id = proc.get("orthanc_id") or (ev.get("orthanc_id") if ev else None) or o_info.get("orthanc_id")
+            n_findings = len(findings)
+            seconds = None
+            step_seconds = proc.get("step_seconds") if isinstance(proc.get("step_seconds"), dict) else {}
+            reason = None
+            model = str(ev.get("model") or "") if ev else ""
+            is_dummy = bool(ev.get("is_dummy", False)) if ev else False
+            updated_at = str(proc.get("updated_at") or "")
+            current_step = proc.get("step")
+        elif ev:
             status = str(ev.get("status") or "PENDING")
             orthanc_id = ev.get("orthanc_id") or o_info.get("orthanc_id")
             n_findings = ev.get("n_findings") if isinstance(ev.get("n_findings"), int) else len(findings)
             seconds = ev.get("seconds")
+            ev_steps = ev.get("step_seconds")
+            ai_steps = ai_data.get("step_seconds") if isinstance(ai_data, dict) else None
+            step_seconds = ev_steps if isinstance(ev_steps, dict) else (ai_steps if isinstance(ai_steps, dict) else {})
             reason = ev.get("reason")
             model = str(ev.get("model") or "")
             is_dummy = bool(ev.get("is_dummy", False))
@@ -188,6 +223,7 @@ async def list_studies():
             orthanc_id = o_info.get("orthanc_id")
             n_findings = len(findings)
             seconds = None
+            step_seconds = {}
             reason = None
             model = ""
             is_dummy = False
@@ -198,8 +234,10 @@ async def list_studies():
             "orthanc_id": orthanc_id,
             "patient_id": o_info.get("patient_id") or "",
             "status": status,
+            "current_step": current_step,
             "n_findings": n_findings,
             "seconds": seconds,
+            "step_seconds": step_seconds,
             "findings": findings,
             "review": review_data,
             "reason": reason,
