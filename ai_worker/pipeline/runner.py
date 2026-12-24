@@ -1,13 +1,14 @@
 """Đường ống chính: tải study -> kiểm tra -> mô hình -> tạo SEG/SR -> gửi về PACS."""
 from __future__ import annotations
 
-import json
 import re
 import shutil
 import time
+import uuid
 from pathlib import Path
 
 import requests
+from lung_storage import read_json, study_lock, write_json
 
 from . import audit, config, control, dicom_out
 from . import predict as predict_module
@@ -22,10 +23,11 @@ def _noop(_step: str) -> None:
     pass
 
 
-def _write_status(study_dir: Path, uid: str, orthanc_id: str, step: str, step_seconds: dict[str, float]) -> None:
+def _write_status(study_dir: Path, uid: str, orthanc_id: str, step: str, step_seconds: dict[str, float], run_id: str) -> None:
     """Ghi trạng thái PROCESSING hiện tại để Backend hiển thị theo thời gian thực."""
     study_dir.mkdir(parents=True, exist_ok=True)
     payload = {
+        "run_id": run_id,
         "study_uid": uid,
         "orthanc_id": orthanc_id,
         "status": "PROCESSING",
@@ -33,7 +35,7 @@ def _write_status(study_dir: Path, uid: str, orthanc_id: str, step: str, step_se
         "step_seconds": dict(step_seconds),
         "updated_at": audit.now_iso(),
     }
-    (study_dir / "status.json").write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    write_json(study_dir / "status.json", payload)
 
 
 def _produce_or_reuse_outputs(
@@ -42,15 +44,25 @@ def _produce_or_reuse_outputs(
     out_dir: Path,
     result: AnalysisResult,
     predict_fn,
-    progress,
     step_seconds: dict[str, float],
     mark_step,
 ):
     """Tái sử dụng SEG/SR đã tạo khi retry sau lỗi mạng để không sinh SOPInstanceUID mới."""
-    saved_json = study_dir / "ai_result.json"
-    existing = sorted(out_dir.glob("*.dcm")) if out_dir.exists() else []
-    if existing and saved_json.exists():
-        return AnalysisResult.model_validate_json(saved_json.read_text(encoding="utf-8")), existing
+    saved_json = study_dir / "pending.json"
+    existing = [path for path in (out_dir / "result_seg.dcm", out_dir / "result_sr.dcm")
+                if path.is_file()]
+    pending = read_json(saved_json)
+    if pending.get("run_id") == result.run_id:
+        previous = AnalysisResult.model_validate(pending)
+        if not (out_dir / "result_sr.dcm").is_file() or (previous.findings and len(existing) != 2):
+            raise RuntimeError("Thiếu tệp kết quả của lần gửi trước")
+        for key in ("Suy luận", "Tạo SEG/SR"):
+            if key in previous.step_seconds:
+                step_seconds[key] = previous.step_seconds[key]
+        return previous, existing
+    # Một lần phân tích mới không tái sử dụng SEG/SR của lần trước.
+    for path in existing:
+        path.unlink()
 
     mark_step("Đang chạy mô hình")
     t0 = time.perf_counter()
@@ -66,29 +78,39 @@ def _produce_or_reuse_outputs(
         status="COMPLETED", model_name=pred.model_name, model_version=pred.model_version,
         is_dummy=pred.is_dummy, findings=pred.findings, step_seconds=dict(step_seconds),
     ))
-    saved_json.write_text(result.model_dump_json(indent=2), encoding="utf-8")
+    write_json(saved_json, result.model_dump(mode="json"))
     return result, paths
 
 
-def run_pipeline(orthanc_id, client, predict_fn=None, is_enabled_fn=None, progress=_noop) -> AnalysisResult:
+def run_pipeline(orthanc_id, client, predict_fn=None, is_enabled_fn=None, progress=_noop,
+                 run_id=None, last_attempt=False) -> AnalysisResult:
     predict_fn = predict_fn or predict_module.predict
     is_enabled_fn = is_enabled_fn or control.is_enabled
     started = time.perf_counter()
     uid = client.study_uid(orthanc_id)
-    if not UID_RE.match(uid) or len(uid) > 64:          # chặn path traversal qua UID lạ
+    if not UID_RE.fullmatch(uid) or len(uid) > 64:
         raise ValueError("StudyInstanceUID không hợp lệ")
 
     study_dir = Path(config.SHARED_DIR) / uid
+    with study_lock(study_dir):
+        # Celery giữ nguyên task id khi retry. Lệnh chạy trực tiếp cũng có thể tiếp tục lần gửi lỗi.
+        run_id = run_id or read_json(study_dir / "pending.json").get("run_id") or uuid.uuid4().hex
+        return _run(orthanc_id, client, predict_fn, is_enabled_fn, progress, started,
+                    uid, study_dir, run_id, last_attempt)
+
+
+def _run(orthanc_id, client, predict_fn, is_enabled_fn, progress, started,
+         uid, study_dir, run_id, last_attempt):
     dicom_dir, out_dir = study_dir / "dicom", study_dir / "out"
     status_path = study_dir / "status.json"
-    result = AnalysisResult(study_instance_uid=uid, status="SKIPPED", processed_at=audit.now_iso())
+    result = AnalysisResult(run_id=run_id, study_instance_uid=uid, status="SKIPPED", processed_at=audit.now_iso())
     step_seconds: dict[str, float] = {}
     uploaded = []
     retrying = False
 
     def mark_step(label: str) -> None:
         progress(label)
-        _write_status(study_dir, uid, orthanc_id, label, step_seconds)
+        _write_status(study_dir, uid, orthanc_id, label, step_seconds, run_id)
 
     try:
         if not is_enabled_fn():
@@ -97,6 +119,8 @@ def run_pipeline(orthanc_id, client, predict_fn=None, is_enabled_fn=None, progre
 
         mark_step("Đang tải study từ PACS")
         t0 = time.perf_counter()
+        if dicom_dir.exists():
+            shutil.rmtree(dicom_dir)
         client.download_study(orthanc_id, dicom_dir)
         series = select_ct_series(read_dicom_dir(dicom_dir))
         step_seconds["Tải ảnh"] = round(time.perf_counter() - t0, 3)
@@ -110,7 +134,7 @@ def run_pipeline(orthanc_id, client, predict_fn=None, is_enabled_fn=None, progre
             return result
 
         result, paths = _produce_or_reuse_outputs(
-            series, study_dir, out_dir, result, predict_fn, progress, step_seconds, mark_step
+            series, study_dir, out_dir, result, predict_fn, step_seconds, mark_step
         )
 
         mark_step("Đang gửi kết quả về PACS")
@@ -120,26 +144,32 @@ def run_pipeline(orthanc_id, client, predict_fn=None, is_enabled_fn=None, progre
         step_seconds["Trả kết quả"] = round(time.perf_counter() - t2, 3)
         return result
 
-    except requests.RequestException:
-        retrying = True
-        raise                                            # để Celery thử lại
+    except requests.RequestException as exc:
+        retrying = not last_attempt
+        result = result.model_copy(update=dict(status="FAILED", skip_reason=type(exc).__name__, findings=[]))
+        if retrying:
+            raise
+        return result
     except Exception as exc:                             # lỗi khác: ghi nhận, không gửi gì về PACS
-        result = result.model_copy(update=dict(status="FAILED", skip_reason=f"{type(exc).__name__}: {exc}"[:300]))
+        result = result.model_copy(update=dict(status="FAILED", findings=[], skip_reason=f"{type(exc).__name__}: {exc}"[:300]))
         return result
     finally:
         result.processing_seconds = round(time.perf_counter() - started, 2)
         result.step_seconds = dict(step_seconds)
-        if result.status == "COMPLETED" and (study_dir / "ai_result.json").is_file():
-            (study_dir / "ai_result.json").write_text(result.model_dump_json(indent=2), encoding="utf-8")
-        status_path.unlink(missing_ok=True)
+        if not retrying:
+            write_json(study_dir / "ai_result.json", result.model_dump(mode="json"))
+            (study_dir / "pending.json").unlink(missing_ok=True)
+            # Nhật ký vẫn giữ các quyết định của lần phân tích trước.
+            (study_dir / "review.json").unlink(missing_ok=True)
         audit.log({
+            "run_id": run_id,
             "study_uid": uid, "orthanc_id": orthanc_id, "status": "RETRY" if retrying else result.status,
             "reason": result.skip_reason, "model": f"{result.model_name} {result.model_version}".strip(),
             "is_dummy": result.is_dummy, "n_findings": len(result.findings),
             "uploaded": uploaded, "seconds": result.processing_seconds,
             "step_seconds": step_seconds,
         })
+        status_path.unlink(missing_ok=True)
         if config.CLEANUP_DICOM and not retrying:
             shutil.rmtree(dicom_dir, ignore_errors=True)  # NFR-SEC-003: không giữ ảnh lâu hơn cần thiết
-            if uploaded or result.status == "FAILED":
-                shutil.rmtree(out_dir, ignore_errors=True)
+            shutil.rmtree(out_dir, ignore_errors=True)

@@ -6,11 +6,36 @@
     "n_findings": 2,
     "step_seconds": {
       "Tải ảnh": 0.43,
+      "Kiểm tra đầu vào": 0.05,
       "Suy luận": 0.33,
+      "Tạo SEG/SR": 0.25,
       "Trả kết quả": 0.31
     },
     "reason": null,
-    "ohif_url": "http://localhost:3001/viewer?StudyInstanceUIDs=1.2.826.0.1.3680043.8.498.25993616068664574159776962517036021100"
+    "ohif_url": "http://localhost:3001/viewer?StudyInstanceUIDs=1.2.826.0.1.3680043.8.498.25993616068664574159776962517036021100",
+    "is_dummy": true,
+    "seconds": 1.37,
+    "findings": [
+      {
+        "id": 1,
+        "slice_index": 14,
+        "diameter_mm": 8.4,
+        "volume_mm3": 304.32,
+        "confidence": 0.92
+      },
+      {
+        "id": 2,
+        "slice_index": 26,
+        "diameter_mm": 5.1,
+        "volume_mm3": 75.84,
+        "confidence": 0.78
+      }
+    ],
+    "review": {
+      "1": {
+        "decision": "CONFIRMED"
+      }
+    }
   },
   {
     "study_uid": "1.2.826.0.1.3680043.8.498.62500274087093723013020832288365516940",
@@ -18,10 +43,12 @@
     "status": "PROCESSING",
     "n_findings": null,
     "step_seconds": {
-      "Tải ảnh": 0.42
+      "Tải ảnh": 0.42,
+      "Kiểm tra đầu vào": 0.05
     },
     "reason": null,
-    "ohif_url": "http://localhost:3001/viewer?StudyInstanceUIDs=1.2.826.0.1.3680043.8.498.62500274087093723013020832288365516940"
+    "ohif_url": "http://localhost:3001/viewer?StudyInstanceUIDs=1.2.826.0.1.3680043.8.498.62500274087093723013020832288365516940",
+    "current_step": "Đang chạy mô hình"
   },
   {
     "study_uid": "1.2.826.0.1.3680043.8.498.71126848467755222732140211292321010561",
@@ -32,7 +59,8 @@
       "Kiểm tra đầu vào": 0.19
     },
     "reason": "Lát cắt vượt ngưỡng độ dày.",
-    "ohif_url": "http://localhost:3001/viewer?StudyInstanceUIDs=1.2.826.0.1.3680043.8.498.71126848467755222732140211292321010561"
+    "ohif_url": "http://localhost:3001/viewer?StudyInstanceUIDs=1.2.826.0.1.3680043.8.498.71126848467755222732140211292321010561",
+    "seconds": 0.19
   },
   {
     "study_uid": "1.2.826.0.1.3680043.8.498.14757805341567826144893400598746160222",
@@ -43,6 +71,7 @@
       "Tải ảnh": 0.67
     },
     "reason": "Lỗi kết nối PACS.",
-    "ohif_url": "http://localhost:3001/viewer?StudyInstanceUIDs=1.2.826.0.1.3680043.8.498.14757805341567826144893400598746160222"
+    "ohif_url": "http://localhost:3001/viewer?StudyInstanceUIDs=1.2.826.0.1.3680043.8.498.14757805341567826144893400598746160222",
+    "seconds": 0.67
   }
 ]

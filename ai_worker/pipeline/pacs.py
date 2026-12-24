@@ -5,6 +5,7 @@ trong lớp này để sau chỉ cần viết một lớp mới có cùng các h
 """
 from __future__ import annotations
 
+import shutil
 import zipfile
 from pathlib import Path
 
@@ -47,7 +48,13 @@ class OrthancClient:
                     if chunk:
                         f.write(chunk)
         with zipfile.ZipFile(zip_path) as z:
-            z.extractall(dest)   # zipfile tự loại bỏ đường dẫn tuyệt đối và ".."
+            # Orthanc đặt tên thư mục theo bệnh nhân và mô tả series, dễ vượt
+            # MAX_PATH trên Windows. Pipeline sắp xếp theo thẻ DICOM trong file.
+            for index, entry in enumerate(z.infolist()):
+                if entry.is_dir():
+                    continue
+                with z.open(entry) as src, (dest / f"{index:07d}.dcm").open("wb") as target:
+                    shutil.copyfileobj(src, target, length=1 << 20)
         zip_path.unlink()
 
     def upload_instance(self, path: Path) -> dict:

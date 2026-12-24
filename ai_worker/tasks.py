@@ -30,4 +30,7 @@ def analyze_study(self, orthanc_study_id: str) -> dict:
         self.update_state(state="PROCESSING", meta={"step": step})
 
     with OrthancClient(config.ORTHANC_URL, config.ORTHANC_USER, config.ORTHANC_PASSWORD) as client:
-        return run_pipeline(orthanc_study_id, client, progress=progress).model_dump(mode="json")
+        return run_pipeline(
+            orthanc_study_id, client, progress=progress, run_id=self.request.id,
+            last_attempt=self.request.retries >= 3,
+        ).model_dump(mode="json")

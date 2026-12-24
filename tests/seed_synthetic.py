@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import argparse
 import sys
-import time
 from pathlib import Path
 from typing import Optional
 
@@ -19,6 +18,7 @@ if _TESTS_DIR not in sys.path:
     sys.path.insert(0, _TESTS_DIR)
 
 from synth_ct import make_study, to_bytes  # noqa: E402
+from wait_study import wait_study  # noqa: E402
 
 
 def build_seed_cases(n_slices: int = 40) -> list[dict]:
@@ -76,7 +76,7 @@ def seed_all(
     auth: Optional[tuple[str, str]] = ("demo", "demo"),
     backend_url: Optional[str] = "http://localhost:8000",
     n_slices: int = 40,
-    pause_wait_seconds: float = 0.0,
+    pause_wait_seconds: float = 180.0,
     session: Optional[requests.Session] = None,
 ) -> list[dict]:
     """Đẩy toàn bộ 3 ca tổng hợp vào Orthanc; tự động khôi phục Kill Switch nếu tạm tắt."""
@@ -85,18 +85,30 @@ def seed_all(
     sess = session or requests.Session()
     results = []
     try:
+        check = bool(backend_url and pause_wait_seconds > 0)
+        if check:
+            status = sess.get(backend_url.rstrip("/") + "/api/system/status", timeout=5)
+            status.raise_for_status()
+            system = status.json()
+            if not (system["redis_ok"] and system["orthanc_ok"] and system["enabled"]):
+                raise RuntimeError("Chỉ chạy seed khi AI đang bật, Redis và Orthanc đã kết nối.")
         for case in cases:
             uid = str(case["datasets"][0].StudyInstanceUID)
-            if case["pause_ai"] and backend_url:
+            pause = case["pause_ai"] and backend_url
+            if pause:
                 _set_ai_enabled(sess, backend_url, False)
-                try:
-                    uploaded = _upload_case(sess, orthanc_url, auth, case["datasets"])
-                    if pause_wait_seconds > 0:
-                        time.sleep(pause_wait_seconds)
-                finally:
-                    _set_ai_enabled(sess, backend_url, True)
-            else:
+            try:
                 uploaded = _upload_case(sess, orthanc_url, auth, case["datasets"])
+                if check:
+                    row = wait_study(sess, backend_url, uid, pause_wait_seconds)
+                    status = row["status"]
+                    if row.get("reason"):
+                        status += " (" + row["reason"] + ")"
+                    if status != case["expected"]:
+                        raise RuntimeError(f"{case['patient_id']}: {status}, cần {case['expected']}")
+            finally:
+                if pause:
+                    _set_ai_enabled(sess, backend_url, True)
 
             results.append({
                 "patient_id": case["patient_id"],
@@ -120,15 +132,15 @@ def main() -> None:
     parser.add_argument(
         "--pause-wait",
         type=float,
-        default=12.0,
-        help="Số giây chờ Orthanc ổn định ca SEED-CT-PAUSED trước khi bật lại AI (mặc định 12s)",
+        default=180.0,
+        help="Hạn chờ kết quả của từng ca, tính bằng giây (0 để chỉ đẩy dữ liệu)",
     )
     args = parser.parse_args()
     auth = (args.user, args.password) if args.user else None
     seeded = seed_all(
         orthanc_url=args.orthanc,
         auth=auth,
-        backend_url=args.backend or None,
+        backend_url=(args.backend or None) if args.pause_wait > 0 else None,
         n_slices=args.slices,
         pause_wait_seconds=args.pause_wait,
     )

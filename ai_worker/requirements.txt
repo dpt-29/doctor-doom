@@ -4,3 +4,4 @@ pydicom==3.0.2
 highdicom==0.28.2
 pydantic==2.14.3
 requests==2.34.2
+filelock>=3.16,<4

@@ -59,6 +59,8 @@ class FakeOrthanc:
             def do_GET(self):
                 u = urlparse(self.path)
                 q = parse_qs(u.query, keep_blank_values=True)
+                if u.path == "/system":
+                    return self._json({"Name": "FakeOrthanc"})
                 if u.path == "/changes":
                     if "last" in q:
                         last = fake.changes[-1]["Seq"] if fake.changes else 0

@@ -2,53 +2,85 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Theo dõi ca chụp · LungAssist</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LungAssist · Theo dõi ca chụp CT</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="dashboard.css">
   <script type="module" src="dashboard.js"></script>
 </head>
 <body>
   <header>
-    <div class="bar">
-      <span class="brand"><b class="logo" aria-hidden="true">L</b>LungAssist</span>
-      <span class="section">Trạm làm việc bác sĩ</span>
-      <div class="bar-actions">
-        <button type="button" id="ai-toggle" class="ctrl-btn" hidden>AI: Đang kiểm tra…</button>
-        <button type="button" id="refresh" class="ctrl-btn">Làm mới</button>
-        <span id="source"></span>
+    <div class="bar wrap">
+      <div class="brand">
+        <svg width="36" height="36" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <path d="M16 10C11 8 3 22 3 31c0 5 8 3 13-1V10Zm8 0c5-2 13 12 13 21 0 5-8 3-13-1V10Z" fill="#63ddc2"/>
+          <path d="M20 4v12l-9 9m9-9 9 9" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        LungAssist
       </div>
+      <span class="section">Trạm làm việc bác sĩ</span>
+      <div class="systems" id="systems">
+        <span id="backend">API</span><span id="orthanc">Orthanc</span><span id="redis">Redis</span>
+      </div>
+      <button type="button" id="ai-toggle" role="switch" aria-label="Phân tích AI" aria-checked="false" disabled>
+        <span id="ai-label">Đang kiểm tra AI</span><span class="switch"></span>
+      </button>
+      <span id="source" hidden>Dữ liệu mẫu · Chỉ xem</span>
     </div>
   </header>
-  <main>
-    <h1>Theo dõi ca chụp</h1>
-    <p class="intro" id="description"></p>
-    <div class="overview" id="overview" aria-label="Tổng quan trạng thái"></div>
-    <section class="panel">
-      <div class="head">
-        <h2>Danh sách ca</h2>
-        <div class="filters">
-          <input id="search" type="search" aria-label="Tìm theo mã bệnh nhân hoặc UID" placeholder="Tìm mã bệnh nhân, UID…">
-          <select id="status" aria-label="Lọc trạng thái">
-            <option value="">Tất cả trạng thái</option>
-          </select>
-        </div>
+  <main class="wrap">
+    <div class="top">
+      <div>
+        <h1>Theo dõi ca chụp CT</h1>
+        <p class="sub" id="sync">Đang kết nối…</p>
       </div>
-      <div class="scroll">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Mã bệnh nhân / UID &amp; Nốt phát hiện</th>
+      <div class="actions">
+        <button type="button" id="pause"></button>
+        <button type="button" id="refresh" class="primary">Làm mới</button>
+      </div>
+    </div>
+    <div id="feedback" role="status" hidden></div>
+    <div id="warning" role="alert" hidden></div>
+    <div id="overview" aria-label="Tổng quan trạng thái"></div>
+    <div class="panel">
+      <nav aria-label="Nội dung">
+        <button type="button" data-page="studies" aria-pressed="true">Danh sách ca</button>
+        <button type="button" data-page="audit" aria-pressed="false">Nhật ký hệ thống</button>
+        <button type="button" data-page="performance" aria-pressed="false">Hiệu năng</button>
+      </nav>
+      <section id="studies" aria-label="Danh sách ca">
+        <div class="filters">
+          <label class="search"><input id="search" type="search" placeholder="Tìm mã bệnh nhân hoặc UID" aria-label="Tìm theo mã bệnh nhân hoặc UID"></label>
+          <select id="status" aria-label="Lọc trạng thái"><option value="">Tất cả trạng thái</option></select>
+          <span class="sub" id="message" role="status"></span>
+        </div>
+        <div class="scroll">
+          <table class="worklist">
+            <thead><tr>
+              <th scope="col">Mã bệnh nhân / UID</th>
               <th scope="col">Trạng thái</th>
               <th scope="col">Số nốt</th>
+              <th scope="col">Thời gian xử lý</th>
               <th scope="col">Thao tác</th>
-            </tr>
-          </thead>
-          <tbody id="rows"></tbody>
-        </table>
-      </div>
-      <p id="message" role="status">Đang tải danh sách ca…</p>
-      <button type="button" id="retry" hidden>Thử lại</button>
-    </section>
+            </tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div id="empty" hidden></div>
+      </section>
+      <section id="audit" aria-label="Nhật ký hệ thống" hidden>
+        <div class="filters"><strong id="log-count"></strong><span class="sub">Mới nhất trước · Tối đa 100 sự kiện</span></div>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Thời điểm</th><th>Ca chụp</th><th>Sự kiện</th><th>Chi tiết</th><th>Thời gian</th></tr></thead>
+            <tbody id="events"></tbody>
+          </table>
+        </div>
+      </section>
+      <section id="performance" aria-label="Hiệu năng" hidden></section>
+      <p class="sub" id="audit-error" role="status" hidden></p>
+    </div>
+    <footer>Kết quả AI chỉ để tham khảo. Bác sĩ là người xác nhận cuối cùng.</footer>
   </main>
 </body>
 </html>

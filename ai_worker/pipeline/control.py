@@ -17,4 +17,4 @@ def is_enabled(client=None) -> bool:
         return True            # chưa đặt thì coi là đang bật
     if isinstance(value, bytes):
         value = value.decode()
-    return value != "0"
+    return value.strip().lower() not in ("0", "false", "off")

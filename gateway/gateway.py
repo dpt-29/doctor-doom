@@ -29,7 +29,11 @@ def dispatch(r, celery_app, session, orthanc_id: str) -> bool:
     info.raise_for_status()
     uid = info.json()["MainDicomTags"]["StudyInstanceUID"]
     if r.set(f"lungassist:seen:{uid}", "1", nx=True, ex=SEEN_TTL_SECONDS):
-        celery_app.send_task("analyze_study", args=[orthanc_id])
+        try:
+            celery_app.send_task("analyze_study", args=[orthanc_id])
+        except Exception:
+            r.delete(f"lungassist:seen:{uid}")
+            raise
         log.info("Đã đẩy study %s vào hàng đợi", uid)
         return True
     log.info("Bỏ qua study %s (đã xử lý)", uid)

@@ -52,6 +52,7 @@ def test_seg_and_sr_round_trip(tmp_path):
 
     seg = hd.seg.segread(str(seg_path))
     assert seg.number_of_segments == len(pred.findings)
+    assert all(len(item.RecommendedDisplayCIELabValue) == 3 for item in seg.SegmentSequence)
     uids = [d.SOPInstanceUID for d in series.datasets]
     for f in pred.findings:
         got = seg.get_pixels_by_source_instance(source_sop_instance_uids=uids, segment_numbers=[f.id]).sum()

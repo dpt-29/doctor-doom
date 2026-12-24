@@ -1,0 +1,45 @@
+{
+  "events": [
+    {
+      "status": "REVIEWED",
+      "ts": "2026-12-24T08:04:00+07:00",
+      "study_uid": "1.2.826.0.1.3680043.8.498.25993616068664574159776962517036021100",
+      "finding_id": 1,
+      "decision": "CONFIRMED"
+    },
+    {
+      "status": "COMPLETED",
+      "ts": "2026-12-24T08:03:00+07:00",
+      "study_uid": "1.2.826.0.1.3680043.8.498.25993616068664574159776962517036021100",
+      "seconds": 1.37,
+      "model": "AI giả lập"
+    },
+    {
+      "status": "SKIPPED",
+      "ts": "2026-12-24T08:02:00+07:00",
+      "study_uid": "1.2.826.0.1.3680043.8.498.71126848467755222732140211292321010561",
+      "seconds": 0.19,
+      "reason": "SLICE_THICKNESS_EXCEEDED"
+    },
+    {
+      "status": "FAILED",
+      "ts": "2026-12-24T08:01:00+07:00",
+      "study_uid": "1.2.826.0.1.3680043.8.498.14757805341567826144893400598746160222",
+      "seconds": 0.67,
+      "reason": "Lỗi kết nối PACS."
+    }
+  ],
+  "stats": {
+    "total_events": 4,
+    "avg_seconds": 0.74,
+    "min_seconds": 0.19,
+    "max_seconds": 1.37,
+    "step_avg_seconds": {
+      "Tải ảnh": 0.43,
+      "Kiểm tra đầu vào": 0.05,
+      "Suy luận": 0.33,
+      "Tạo SEG/SR": 0.25,
+      "Trả kết quả": 0.31
+    }
+  }
+}

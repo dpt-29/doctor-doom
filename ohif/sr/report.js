@@ -1,4 +1,6 @@
 const study = new URLSearchParams(location.search).get('study');
+const seriesUID = new URLSearchParams(location.search).get('series');
+document.querySelector('#dashboard').href = location.protocol + '//' + location.hostname + ':3000/';
 const state = document.querySelector('#state');
 const value = (item, tag) => item?.[tag]?.Value?.[0];
 const children = item => item?.['0040A730']?.Value ?? [];
@@ -18,6 +20,8 @@ function display(report) {
   const article = append(document.querySelector('#reports'), 'article', '');
   append(article, 'h2', value(report, '0008103E') || 'Báo cáo SR');
   append(article, 'p', [value(report, '0040A491'), value(report, '0040A493')].filter(Boolean).join(' · '));
+  const when = [value(report, '00080023'), value(report, '00080033')].filter(Boolean);
+  if (when.length) append(article, 'small', 'Ngày và giờ tạo (DICOM) · ' + when.join(' '));
   let shown = 0;
   function visit(item) {
     const content = children(item);
@@ -43,13 +47,21 @@ function display(report) {
 }
 async function load() {
   if (!study || !/^\d+(\.\d+)*$/.test(study) || study.length > 64) throw new Error('Mã ca không hợp lệ.');
+  const viewer = document.querySelector('#viewer');
+  viewer.href = '/viewer?StudyInstanceUIDs=' + encodeURIComponent(study);
+  viewer.hidden = false;
+  document.querySelector('#uid').textContent = 'UID · ' + study;
   const path = '/dicom-web/studies/' + study + '/series';
   const series = await get(path);
-  const reports = series.filter(s => value(s, '00080060') === 'SR');
+  const reports = series.filter(s => value(s, '00080060') === 'SR'
+    && (!seriesUID || value(s, '0020000E') === seriesUID));
+  const items = [];
   for (const sr of reports) {
     const metadata = await get(path + '/' + encodeURIComponent(value(sr, '0020000E')) + '/metadata');
-    metadata.forEach(display);
+    items.push(...metadata);
   }
-  state.textContent = reports.length ? 'Dữ liệu đọc từ SR của ca đang mở.' : 'Ca này chưa có SR.';
+  const stamp = report => (value(report, '00080023') || '') + (value(report, '00080033') || '');
+  items.sort((a, b) => stamp(b).localeCompare(stamp(a))).forEach(display);
+  state.textContent = items.length ? items.length + ' báo cáo từ PACS · Mới nhất trước. Mỗi lần chạy có thể có báo cáo riêng.' : 'Ca này chưa có SR.';
 }
 load().catch(error => {state.textContent = error.message;});

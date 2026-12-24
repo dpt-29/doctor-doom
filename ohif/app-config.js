@@ -1,8 +1,58 @@
+// OHIF 3.11 không dựng được các nhóm đo thể tích tham chiếu SEG của LungAssist.
+// Dùng chính trình đọc DICOMweb trong ô SR, chỉ cho Comprehensive3DSR của dự án.
+let createElement;
+let releaseReport;
+function isLungReport(set) {
+  return set?.instance?.Manufacturer === 'LungAssist'
+    && set.SOPClassHandlerId?.endsWith('.dicom-sr-3d');
+}
+const lungAssistSR = {
+  id: 'lungassist-sr',
+  onModeEnter({ extensionManager, servicesManager }) {
+    releaseReport?.();
+    const viewport = extensionManager.getModuleEntry(
+      '@ohif/extension-cornerstone-dicom-sr.viewportModule.dicom-sr'
+    );
+    if (!viewport) return;
+    const Original = viewport.component;
+    // Lesion groups referencing a SEG have no per-NUM geometry for OHIF's
+    // measurement tracker. Keep them read-only in the report viewport.
+    const service = servicesManager.services.displaySetService;
+    const prepare = sets => {
+      for (const set of sets.filter(isLungReport)) {
+        set.isRehydratable = false;
+        set.load = undefined;
+      }
+    };
+    prepare(service.getActiveDisplaySets());
+    const subscription = service.subscribe(service.EVENTS.DISPLAY_SETS_ADDED,
+      ({ displaySetsAdded }) => prepare(displaySetsAdded));
+    releaseReport = () => {
+      subscription.unsubscribe();
+      viewport.component = Original;
+      releaseReport = null;
+    };
+    viewport.component = function LungAssistReport(props) {
+      const sr = props.displaySets?.[0];
+      if (createElement && isLungReport(sr)) {
+        const query = new URLSearchParams({ study: sr.StudyInstanceUID, series: sr.SeriesInstanceUID });
+        return createElement('iframe', {
+          title: 'Số đo SR của ca đang mở', src: '/sr/?' + query,
+          style: { width: '100%', height: '100%', border: 0, background: 'white' },
+        });
+      }
+      return createElement ? createElement(Original, props) : Original(props);
+    };
+  },
+  onModeExit() { releaseReport?.(); },
+};
+
 window.config = {
   routerBasename: '/',
   showStudyList: true,
   whiteLabeling: {
     createLogoComponentFn(React) {
+      createElement = React.createElement;
       const study = new URLSearchParams(location.search).get('StudyInstanceUIDs');
       return study ? React.createElement('a', {
         href: '/sr/?study=' + encodeURIComponent(study), target: '_blank', rel: 'noopener noreferrer',
@@ -10,7 +60,7 @@ window.config = {
       }, 'Đọc số đo SR') : React.createElement('strong', null, 'LungAssist');
     },
   },
-  extensions: [],
+  extensions: [lungAssistSR],
   modes: [],
   defaultDataSourceName: 'orthanc',
   dataSources: [{

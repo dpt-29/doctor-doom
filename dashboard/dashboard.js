@@ -1,308 +1,432 @@
-import { apiBase, studiesEndpoint, isMock } from "./config.js";
+import { apiBase, studiesEndpoint, isMock, viewerUrl, ohifBase } from "./config.js";
 
-const labels = {
-  COMPLETED: "Hoàn tất",
-  PROCESSING: "Đang xử lý",
-  SKIPPED: "Bỏ qua",
-  FAILED: "Thất bại",
-  QUEUED: "Đang chờ",
-  PENDING: "Chưa xử lý",
-  RETRY: "Đang thử lại",
-};
 const get = id => document.getElementById(id);
-let studies = [];
-
-function element(tag, text, className) {
-  const el = document.createElement(tag);
-  if (text != null) el.textContent = text;
-  if (className) el.className = className;
-  return el;
+const labels = {
+  COMPLETED: "Hoàn tất", PROCESSING: "Đang xử lý", SKIPPED: "Bỏ qua", FAILED: "Thất bại",
+  QUEUED: "Đang chờ", PENDING: "Chưa xử lý", RETRY: "Đang thử lại", REVIEWED: "Đã duyệt",
+};
+const steps = [
+  ["Đang tải study từ PACS", "Tải ảnh"], ["Đang kiểm tra điều kiện đầu vào", "Kiểm tra đầu vào"],
+  ["Đang chạy mô hình", "Suy luận"], ["Đang tạo DICOM SEG và SR", "Tạo SEG/SR"],
+  ["Đang gửi kết quả về PACS", "Trả kết quả"],
+];
+const icons = {
+  total: "M5 3h14v18H5z M9 8h6M9 12h6M9 16h4",
+  processing: "M12 3a9 9 0 1 1-9 9M12 7v5l3 2",
+  completed: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM8 12l3 3 5-6",
+  skipped: "M5 5l10 7-10 7V5ZM19 5v14",
+  failed: "M12 3 2 21h20L12 3ZM12 10v4m0 3v.1",
+  arrow: "M9 6l6 6-6 6", open: "M14 4h6v6m0-6-10 10M10 5H4v15h15v-6",
+  refresh: "M20 10a8 8 0 1 0-.8 6M20 4v6h-6", pause: "M8 5v14m8-14v14",
+  play: "M6 4l13 8-13 8V4Z", search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6",
+  studies: "M3 4h18v16H3zM3 9h18M3 14h18M9 9v11", audit: "M4 6h16M4 12h16M4 18h10",
+  performance: "M4 19h16M6 15V9m6 6V4m6 11v-3",
+};
+function icon(key, size = 17) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  const path = document.createElementNS(svg.namespaceURI, "path");
+  const attrs = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
+    "stroke-width": 1.9, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": true };
+  for (const [name, value] of Object.entries(attrs)) svg.setAttribute(name, value);
+  path.setAttribute("d", icons[key]);
+  svg.append(path);
+  return svg;
+}
+function el(tag, text, style) {
+  const item = document.createElement(tag);
+  if (text != null) item.textContent = text;
+  if (style) item.className = style;
+  return item;
+}
+function button(text, handler, style) {
+  const b = el("button", text, style);
+  b.type = "button";
+  b.addEventListener("click", handler);
+  return b;
+}
+function link(text, href) {
+  const a = el("a", text, "open");
+  a.href = href;
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  a.append(icon("open", 15));
+  return a;
+}
+const format = (value, digits = 3) => Number.isFinite(value)
+  ? value.toLocaleString("vi-VN", { maximumFractionDigits: digits }) : "—";
+const seconds = value => Number.isFinite(value) ? format(value) + " giây" : "—";
+const time = value => value ? new Date(value).toLocaleString("vi-VN") : "—";
+const active = status => ["PROCESSING", "QUEUED", "RETRY"].includes(status);
+const reason = code => ({ ANALYSIS_DISABLED: "AI đang tắt", SLICE_THICKNESS_EXCEEDED: "Lát cắt quá dày",
+  TOO_FEW_SLICES: "Quá ít lát cắt", MISSING_SLICES: "Thiếu lát cắt", NO_CT_SERIES: "Không có chuỗi CT" })[code] || code;
+function badge(status) {
+  return Object.hasOwn(labels, status) ? el("span", labels[status], "tag " + status.toLowerCase())
+    : el("span", "Chưa xác định", "tag pending");
 }
 
-function viewerUrl(value) {
-  if (typeof value !== "string" || !value.trim()) return null;
-  try {
-    const url = new URL(value, location.href);
-    return ["http:", "https:"].includes(url.protocol) ? url.href : null;
-  } catch {
-    return null;
+let studies = [], page = "studies", enabled = null, online = false, pacs = false;
+let timer, loading = false, queued = false, paused = false, lastSync, revision = 0;
+const expanded = new Set(), tasks = new Map(), saving = new Set();
+let lastView, mockAudit;
+function feedback(text, error = false) {
+  const area = get("feedback");
+  area.hidden = false;
+  area.classList.toggle("error", error);
+  area.replaceChildren(el("span", text), button("Đóng", () => { area.hidden = true; }));
+}
+async function request(url, data, method = data === undefined ? "GET" : "POST") {
+  if (isMock && method !== "GET") throw new Error("Dữ liệu mẫu chỉ cho phép xem.");
+  const res = await fetch(url, {
+    method, cache: "no-store", signal: AbortSignal.timeout(15000),
+    headers: { Accept: "application/json", ...(data !== undefined && {"Content-Type": "application/json"}) },
+    body: data === undefined ? undefined : JSON.stringify(data),
+  });
+  if (!res.ok) {
+    const info = await res.json().catch(() => ({}));
+    throw new Error(typeof info.detail === "string" ? info.detail : "HTTP " + res.status);
   }
+  return res.json();
 }
-
-async function submitReview(study, findingId, decision, confirmBtn, rejectBtn, statusEl) {
-  confirmBtn.disabled = rejectBtn.disabled = true;
+function system(data) {
+  if (isMock) return;
+  const redis = data?.redis_ok === true;
+  pacs = data?.orthanc_ok === true;
+  enabled = redis && typeof data.enabled === "boolean" ? data.enabled : null;
+  for (const [id, ok, title] of [["backend", !!data && online, "API"], ["redis", redis, "Redis"], ["orthanc", pacs, "Orthanc"]]) {
+    get(id).className = ok ? "up" : "down";
+    get(id).textContent = title + (ok ? (id === "redis" && data?.simulated ? " · Giả lập" : "") : " · Lỗi");
+  }
+  const toggle = get("ai-toggle");
+  toggle.disabled = enabled == null || saving.has("switch");
+  toggle.setAttribute("aria-checked", String(enabled === true));
+  get("ai-label").textContent = enabled == null ? "AI chưa rõ" : enabled ? "AI đang bật" : "AI đang tắt";
+  toggle.setAttribute("aria-label", get("ai-label").textContent);
+}
+async function write(key, action) {
+  if (isMock || saving.has(key)) return;
+  saving.add(key);
+  revision++;
+  render();
   try {
-    const res = await fetch(`${apiBase}/api/studies/${encodeURIComponent(study.study_uid)}/review`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ finding_id: findingId, decision }),
-    });
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const data = await res.json();
-    study.review = data.review || study.review || {};
-    const current = study.review[String(findingId)]?.decision;
-    confirmBtn.classList.toggle("active-confirm", current === "CONFIRMED");
-    rejectBtn.classList.toggle("active-reject", current === "REJECTED");
-    if (statusEl) {
-      statusEl.textContent = current === "CONFIRMED" ? "Đã xác nhận" : current === "REJECTED" ? "Đã bác bỏ" : "";
-    }
-  } catch {
-    if (statusEl) statusEl.textContent = "Lỗi lưu";
+    await action();
+  } catch (error) {
+    feedback("Không thể thực hiện. " + error.message, true);
   } finally {
-    confirmBtn.disabled = rejectBtn.disabled = false;
+    saving.delete(key);
+    revision++;
+    render();
+    refresh();
   }
 }
-
-function renderFindingsTable(study) {
-  const findings = Array.isArray(study.findings) ? study.findings : [];
-  if (!findings.length) return null;
-
-  const wrap = element("div", null, "findings-wrap");
-  const tbl = element("table", null, "findings-table");
-  const thead = element("thead");
-  const hrow = element("tr");
-  for (const col of ["Nốt", "Lát", "Đường kính", "Thể tích", "Tin cậy", "Xác nhận bác sĩ"]) {
-    hrow.append(element("th", col));
+function toggle() {
+  if (enabled === null) return;
+  const target = !enabled;
+  get("ai-toggle").disabled = true;
+  write("switch", async () => {
+    const result = await request(apiBase + "/api/system/toggle", { enabled: target });
+    if (result.enabled !== target) throw new Error("Chưa xác nhận được trạng thái AI.");
+    feedback(target ? "Đã bật phân tích AI." : "Đã tắt AI cho ca mới. Ca đang chạy vẫn tiếp tục.");
+  });
+}
+function review(study, finding, decision) {
+  write(study.study_uid, async () => {
+    const data = await request(apiBase + "/api/studies/" + encodeURIComponent(study.study_uid) + "/review",
+      { finding_id: finding.id, decision, run_id: study.run_id || "", note: "" });
+    study.review = data.review;
+    feedback("Đã lưu quyết định cho nốt #" + finding.id + " · " + (study.patient_id || study.study_uid));
+  });
+}
+function analyze(study) {
+  const uid = study.study_uid;
+  if (tasks.has(uid) || !enabled || !pacs || active(study.status)) return;
+  write(uid, async () => {
+    const data = await request(apiBase + "/api/studies/" + encodeURIComponent(study.orthanc_id) + "/analyze",
+      undefined, "POST");
+    if (!data.task_id) throw new Error("Không nhận được mã tác vụ.");
+    tasks.set(uid, { id: data.task_id, start: Date.now(), status: "QUEUED" });
+    feedback("Đã gửi yêu cầu phân tích lại · " + (study.patient_id || uid));
+  });
+}
+async function track(uid, task) {
+  const url = apiBase + "/api/tasks/" + encodeURIComponent(task.id);
+  const response = await request(url).catch(() => null);
+  const state = response?.status;
+  const finished = ["SUCCESS", "FAILURE", "REVOKED"].includes(state);
+  if (finished || Date.now() - task.start > 900000) {
+    tasks.delete(uid);
+    if (!finished || state !== "SUCCESS") feedback("Đã ngừng theo dõi tác vụ. Kiểm tra nhật ký hệ thống.", true);
+    else feedback("Phân tích lại · " + (labels[response.result?.status] || "Đã kết thúc"));
+  } else if (active(state)) {
+    task.status = state;
+    task.step = response.result?.step;
   }
-  thead.append(hrow);
-  tbl.append(thead);
-
-  const tbody = element("tbody");
-  const reviews = study.review || {};
-  for (const f of findings) {
-    const tr = element("tr");
-    tr.append(element("td", "#" + f.id));
-    tr.append(element("td", Number.isFinite(f.slice_index) ? String(f.slice_index) : "—"));
-    tr.append(element("td", Number.isFinite(f.diameter_mm) ? f.diameter_mm.toFixed(1) + " mm" : "—"));
-    tr.append(element("td", Number.isFinite(f.volume_mm3) ? Math.round(f.volume_mm3) + " mm³" : "—"));
-    tr.append(element("td", Number.isFinite(f.confidence) ? Math.round(f.confidence * 100) + "%" : "—"));
-
-    const reviewCell = element("td", null, "review-cell");
-    const saved = reviews[String(f.id)]?.decision || "";
+}
+function visibleStudy(study) {
+  const task = tasks.get(study.study_uid);
+  if (!task || study.status === "PROCESSING") return study;
+  return { ...study, status: task.status, current_step: task.step, seconds: null, step_seconds: {}, reason: null };
+}
+function findingsTable(study) {
+  const scroll = el("div", null, "scroll");
+  const table = el("table", null, "findings");
+  const head = table.createTHead().insertRow();
+  for (const name of ["Nốt", "Lát (từ 1)", "Đường kính", "Thể tích", "Tin cậy", "Quyết định"]) head.append(el("th", name));
+  const body = table.createTBody();
+  for (const f of study.findings) {
+    const tr = body.insertRow();
+    for (const value of ["#" + f.id, Number.isInteger(f.slice_index) ? f.slice_index + 1 : "—",
+      format(f.diameter_mm, 1) + " mm", f.volume_mm3 == null ? "—" : format(f.volume_mm3, 2) + " mm³",
+      format(f.confidence * 100, 1) + "%"]) {
+      const cell = tr.insertCell();
+      cell.dataset.label = head.cells[cell.cellIndex].textContent;
+      cell.textContent = value;
+    }
+    const selected = study.review?.[f.id]?.decision;
+    const cell = tr.insertCell();
+    cell.dataset.label = "Quyết định";
     if (isMock) {
-      reviewCell.textContent = saved === "CONFIRMED" ? "Đã xác nhận" : saved === "REJECTED" ? "Đã bác bỏ" : "Chỉ xem (mock)";
+      cell.textContent = selected === "CONFIRMED" ? "Đã xác nhận" : selected === "REJECTED" ? "Đã bác bỏ" : "Chỉ xem";
     } else {
-      const confirmBtn = element("button", "Xác nhận", "rev-btn" + (saved === "CONFIRMED" ? " active-confirm" : ""));
-      confirmBtn.type = "button";
-      const rejectBtn = element("button", "Bác bỏ", "rev-btn" + (saved === "REJECTED" ? " active-reject" : ""));
-      rejectBtn.type = "button";
-      const statusEl = element("span", saved === "CONFIRMED" ? "Đã xác nhận" : saved === "REJECTED" ? "Đã bác bỏ" : "", "rev-note");
-      confirmBtn.addEventListener("click", () => submitReview(study, f.id, "CONFIRMED", confirmBtn, rejectBtn, statusEl));
-      rejectBtn.addEventListener("click", () => submitReview(study, f.id, "REJECTED", confirmBtn, rejectBtn, statusEl));
-      reviewCell.append(confirmBtn, rejectBtn, statusEl);
-    }
-    tr.append(reviewCell);
-    tbody.append(tr);
-  }
-  tbl.append(tbody);
-  wrap.append(tbl);
-  return wrap;
-}
-
-async function pollTask(taskId, btn) {
-  for (let i = 0; i < 40; i++) {
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    try {
-      const res = await fetch(`${apiBase}/api/tasks/${encodeURIComponent(taskId)}`, {
-        headers: { Accept: "application/json" },
-        cache: "no-store",
-      });
-      if (!res.ok) break;
-      const data = await res.json();
-      if (["SUCCESS", "FAILURE", "REVOKED"].includes(data.status)) {
-        await load();
-        return;
+      const group = el("div", null, "review");
+      for (const [decision, name] of [["CONFIRMED", "Xác nhận"], ["REJECTED", "Bác bỏ"]]) {
+        const b = button(name, () => review(study, f, decision));
+        b.disabled = !online || saving.has(study.study_uid);
+        b.setAttribute("aria-pressed", String(decision === selected));
+        group.append(b);
       }
-      if (data.result && typeof data.result === "object" && data.result.step) {
-        btn.textContent = data.result.step;
-      }
-    } catch {
-      break;
+      cell.append(group);
     }
   }
-  btn.disabled = false;
-  btn.textContent = "Phân tích lại";
+  scroll.append(table);
+  return scroll;
 }
-
-async function triggerReanalyze(study, btn) {
-  if (!study.orthanc_id || isMock) return;
-  btn.disabled = true;
-  btn.textContent = "Đang gửi…";
-  try {
-    const res = await fetch(`${apiBase}/api/studies/${encodeURIComponent(study.orthanc_id)}/analyze`, {
-      method: "POST",
-      headers: { Accept: "application/json" },
-    });
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const data = await res.json();
-    btn.textContent = "Đang xử lý…";
-    if (data.task_id) {
-      pollTask(data.task_id, btn);
-    } else {
-      await load();
-    }
-  } catch {
-    btn.disabled = false;
-    btn.textContent = "Lỗi — thử lại";
+function details(study) {
+  const tr = el("tr", null, "details");
+  const cell = tr.insertCell();
+  cell.colSpan = 5;
+  cell.append(el("p", "UID · " + study.study_uid));
+  if (study.updated_at) cell.append(el("p", "Cập nhật · " + time(study.updated_at), "sub"));
+  if (study.reason) cell.append(el("p", "Lý do · " + reason(study.reason)));
+  if (study.is_dummy) cell.append(el("p", "Mô hình giả lập · Kết quả chỉ dùng để thử nghiệm."));
+  const timings = el("div", null, "timings");
+  for (const [, name] of steps) {
+    const value = study.step_seconds?.[name];
+    if (Number.isFinite(value)) timings.append(el("span", name + " · " + seconds(value)));
   }
+  if (timings.childElementCount) cell.append(timings);
+  if (study.status === "COMPLETED") {
+    if (study.findings?.length) cell.append(findingsTable(study));
+    else cell.append(el("p", "Chưa có nốt để duyệt."));
+    if (viewerUrl(study)) {
+      const sr = link("Đọc số đo SR", ohifBase + "/sr/?study=" + encodeURIComponent(study.study_uid));
+      sr.classList.add("sr");
+      cell.append(sr);
+    }
+  }
+  return tr;
 }
-
-function studyRow(study) {
-  const row = element("tr");
-  const identity = row.insertCell();
-  const details = element("details");
-  const summary = element("summary", study.patient_id || "Chưa có mã bệnh nhân");
-  details.append(summary);
-  details.append(element("small", study.study_uid, "uid"));
-  if (study.current_step) details.append(element("small", "Bước hiện tại: " + study.current_step));
-  if (study.reason) details.append(element("small", "Lý do: " + study.reason));
-  if (Number.isFinite(study.seconds)) {
-    details.append(element("small", "Thời gian xử lý · " + study.seconds.toLocaleString("vi-VN") + " giây"));
+function renderStudy(study, fragment) {
+  const uid = study.study_uid, open = expanded.has(uid);
+  const tr = el("tr", null, open ? "expanded" : "");
+  const identity = button(null, () => {
+    if (open) expanded.delete(uid); else expanded.add(uid);
+    render();
+  }, "identity");
+  identity.setAttribute("aria-expanded", String(open));
+  const name = el("span", study.patient_id || "Chưa có mã bệnh nhân");
+  const short = el("small", uid, "short");
+  short.title = uid;
+  name.append(short);
+  identity.append(icon("arrow"), name);
+  tr.insertCell().append(identity);
+  const state = tr.insertCell();
+  state.append(badge(study.status));
+  if (study.status === "PROCESSING") {
+    const i = steps.findIndex(([label]) => label === study.current_step);
+    const bar = el("progress");
+    bar.max = steps.length;
+    if (i >= 0) bar.value = i + 1;
+    const label = i >= 0 ? (i + 1) + "/5 · " + steps[i][1] : study.current_step || "Đang xử lý";
+    bar.setAttribute("aria-label", label);
+    state.append(bar, el("small", label));
   }
-  for (const [step, seconds] of Object.entries(study.step_seconds || {})) {
-    if (Number.isFinite(seconds)) {
-      details.append(element("small", step + " · " + seconds.toLocaleString("vi-VN") + " giây"));
-    }
-  }
-  const findingsBlock = renderFindingsTable(study);
-  if (findingsBlock) details.append(findingsBlock);
-  identity.append(details);
-
-  const state = Object.hasOwn(labels, study.status) ? study.status : "";
-  row.insertCell().append(element("span", labels[state] || "Chưa xác định", "tag " + state.toLowerCase()));
-  row.insertCell().textContent = Number.isInteger(study.n_findings) ? String(study.n_findings) : "—";
-
-  const cell = row.insertCell();
-  const actions = element("div", null, "row-actions");
-  const href = viewerUrl(study.ohif_url);
-  if (href) {
-    const link = element("a", "Mở trong OHIF", "open");
-    link.href = href;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.setAttribute("aria-label", "Mở trong OHIF · " + (study.patient_id || study.study_uid));
-    actions.append(link);
-  } else {
-    actions.append(element("span", "Chưa có liên kết", "muted"));
-  }
+  if (study.is_dummy && study.status === "COMPLETED") state.append(el("small", "AI giả lập"));
+  tr.insertCell().textContent = study.status === "COMPLETED" ? study.n_findings ?? "—" : "—";
+  tr.insertCell().textContent = seconds(study.seconds);
+  const actions = el("div", null, "row-actions");
   if (!isMock && study.orthanc_id) {
-    const reBtn = element("button", "Phân tích lại", "reanalyze");
-    reBtn.type = "button";
-    reBtn.addEventListener("click", () => triggerReanalyze(study, reBtn));
-    actions.append(reBtn);
+    const b = button("Phân tích lại", () => analyze(study), "reanalyze");
+    b.disabled = !online || !enabled || !pacs || active(study.status) || saving.has(uid) || saving.has("switch");
+    if (b.disabled) b.title = "Cần kết nối PACS, AI đã bật và ca không đang xử lý.";
+    actions.append(b);
   }
-  cell.append(actions);
-  return row;
+  const href = viewerUrl(study);
+  if (href) actions.append(link("Mở OHIF", href));
+  tr.insertCell().append(actions);
+  fragment.append(tr);
+  if (open) fragment.append(details(study));
 }
-
-function renderRows() {
-  const query = get("search").value.trim().toLowerCase();
-  const status = get("status").value;
-  const visible = studies.filter(
-    s =>
-      (!status || s.status === status) &&
-      [s.patient_id, s.study_uid].some(value => String(value ?? "").toLowerCase().includes(query)),
-  );
-  get("rows").replaceChildren(...visible.map(studyRow));
-  get("message").textContent = visible.length
-    ? "Hiển thị " + visible.length + " / " + studies.length + " ca"
-    : studies.length
-      ? "Không có ca phù hợp với bộ lọc."
-      : "Chưa có ca chụp.";
+function render() {
+  const q = get("search").value.trim().toLowerCase(), filter = get("status").value;
+  const list = studies.map(visibleStudy);
+  const view = JSON.stringify([list, q, filter, [...expanded], [...saving], enabled, online, pacs]);
+  if (view === lastView) return;
+  lastView = view;
+  const counts = [["total", "Tổng số ca", list.length],
+    ...["PROCESSING", "COMPLETED", "SKIPPED", "FAILED"].map(key =>
+      [key.toLowerCase(), labels[key], list.filter(s => s.status === key).length])];
+  get("overview").replaceChildren(...counts.map(([key, label, number]) => {
+    const tile = el("div", null, "tile " + key);
+    tile.append(icon(key, 23));
+    const group = el("div");
+    group.append(el("small", label), el("strong", !lastSync && !isMock ? "—" : number));
+    const metric = el("div", null, "metric");
+    metric.append(tile, group);
+    return metric;
+  }));
+  const visible = list.filter(s => (!filter || s.status === filter) &&
+    [s.patient_id, s.study_uid].some(v => String(v ?? "").toLowerCase().includes(q)));
+  const fragment = document.createDocumentFragment();
+  for (const study of visible) renderStudy(study, fragment);
+  const focus = document.activeElement;
+  const focusIndex = [...get("rows").querySelectorAll(".identity")].indexOf(focus);
+  get("rows").replaceChildren(fragment);
+  if (focusIndex >= 0) get("rows").querySelectorAll(".identity")[focusIndex]?.focus({preventScroll: true});
+  get("message").textContent = visible.length + " / " + list.length + " ca";
+  get("empty").hidden = visible.length > 0;
+  get("empty").textContent = list.length ? "Không có ca phù hợp với bộ lọc." : online || isMock ? "Chưa có ca chụp." : "Chưa tải được dữ liệu.";
 }
-
-function renderOverview() {
-  const groups = [
-    ["Tổng số ca", studies.length],
-    ...Object.entries(labels)
-      .filter(([key], index) => index < 4 || studies.some(s => s.status === key))
-      .map(([key, label]) => [label, studies.filter(s => s.status === key).length]),
-  ];
-  get("overview").replaceChildren(
-    ...groups.map(([label, count]) => {
-      const item = element("div", null, "metric");
-      item.append(element("span", label), element("strong", count));
-      return item;
-    }),
-  );
-}
-
-function updateToggleButton(enabled) {
-  const btn = get("ai-toggle");
-  btn.hidden = false;
-  btn.dataset.enabled = enabled ? "1" : "0";
-  btn.textContent = enabled ? "AI: Đang bật" : "AI: Đang tắt";
-  btn.classList.toggle("ai-on", enabled);
-  btn.classList.toggle("ai-off", !enabled);
-}
-
-async function loadSystemStatus() {
-  if (isMock) return;
-  try {
-    const res = await fetch(`${apiBase}/api/system/status`, {
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-    });
-    if (!res.ok) return;
-    const data = await res.json();
-    updateToggleButton(Boolean(data.enabled));
-  } catch {
-    // Backend chưa chạy — giữ ẩn nút toggle cho tới khi tải lại thành công
+function renderAudit({ events, stats }) {
+  get("log-count").textContent = stats.total_events + " sự kiện";
+  get("events").replaceChildren(...events.map(event => {
+    const row = el("tr");
+    row.insertCell().textContent = time(event.ts);
+    const id = el("span", studies.find(s => s.study_uid === event.study_uid)?.patient_id || event.study_uid, "short");
+    id.title = event.study_uid;
+    row.insertCell().append(id);
+    row.insertCell().append(badge(event.status));
+    row.insertCell().textContent = event.status === "REVIEWED"
+      ? "Nốt #" + event.finding_id + (event.decision === "CONFIRMED" ? " · Xác nhận" : " · Bác bỏ")
+      : reason(event.reason) || event.model || "—";
+    row.insertCell().textContent = seconds(event.seconds);
+    return row;
+  }));
+  const summary = el("div", null, "stats");
+  for (const [label, key] of [["Trung bình", "avg_seconds"], ["Nhanh nhất", "min_seconds"], ["Chậm nhất", "max_seconds"]]) {
+    const stat = el("div", label);
+    stat.append(el("strong", seconds(stats[key])));
+    summary.append(stat);
   }
-}
-
-async function toggleAI() {
-  if (isMock) return;
-  const btn = get("ai-toggle");
-  btn.disabled = true;
-  try {
-    const res = await fetch(`${apiBase}/api/system/toggle`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({}),
-    });
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const data = await res.json();
-    updateToggleButton(Boolean(data.enabled));
-  } catch {
-    btn.textContent = "AI: Lỗi kết nối";
-  } finally {
-    btn.disabled = false;
+  const chart = el("div", null, "chart");
+  const avg = stats.step_avg_seconds || {};
+  const max = Math.max(...Object.values(avg), 0.001);
+  for (const [, name] of steps) {
+    const track = el("div", null, "track"), fill = el("i");
+    fill.style.width = ((avg[name] || 0) / max * 100) + "%";
+    track.append(fill);
+    chart.append(el("span", name), track, el("strong", seconds(avg[name])));
   }
+  get("performance").replaceChildren(el("h2", "Thời gian mỗi lượt xử lý"),
+    el("p", "Tất cả lượt có thời gian trong nhật ký, kể cả lượt bỏ qua và thử lại.", "sub"),
+    summary, el("h2", "Thời gian trung bình theo bước"),
+    el("p", "Tính trên các lượt hoàn tất có số liệu ở từng bước.", "sub"), chart);
 }
-
-async function load() {
-  get("retry").hidden = true;
-  get("search").disabled = get("status").disabled = true;
-  get("message").textContent = "Đang tải danh sách ca…";
+function setSync() {
+  const suspended = paused || document.hidden;
+  get("pause").replaceChildren(icon(paused ? "play" : "pause"), paused ? "Tiếp tục" : "Tạm dừng");
+  get("sync").textContent = isMock ? "Chế độ chỉ xem · Dữ liệu mẫu không được lưu vào PACS."
+    : (suspended ? "Đã tạm dừng" : "Tự động cập nhật") + (lastSync ? " · Lần cuối " + lastSync : "");
+}
+function schedule() {
+  clearTimeout(timer);
+  if (paused || isMock || document.hidden) return;
+  const busy = tasks.size || studies.some(s => active(s.status));
+  timer = setTimeout(refresh, busy ? 2000 : 4000);
+}
+async function refresh() {
+  clearTimeout(timer);
+  if (loading) { queued = true; return; }
+  loading = true;
+  const version = revision;
   try {
-    const response = await fetch(studiesEndpoint, { headers: { Accept: "application/json" }, cache: "no-store" });
-    if (!response.ok) throw new Error("HTTP " + response.status);
-    const payload = await response.json();
-    const rows = Array.isArray(payload) ? payload : payload?.studies;
-    if (!Array.isArray(rows) || rows.some(s => !s || typeof s.study_uid !== "string")) {
-      throw new Error("Dữ liệu ca không hợp lệ");
+    await Promise.all([...tasks].map(([uid, task]) => track(uid, task)));
+    const [worklist, health] = await Promise.allSettled([
+      request(studiesEndpoint), isMock ? null : request(apiBase + "/api/system/status"),
+    ]);
+    if (version !== revision) return;
+    const data = worklist.value;
+    const rows = Array.isArray(data) ? data : data?.studies;
+    online = Array.isArray(rows) && rows.every(s => typeof s?.study_uid === "string");
+    system(health.value);
+    const warning = get("warning");
+    warning.hidden = false;
+    if (!online) {
+      const demo = el("a", "Mở dữ liệu mẫu");
+      demo.href = "?mock=1";
+      warning.replaceChildren("Không tải được danh sách ca." + (lastSync ? " Đang hiển thị dữ liệu cũ." : ""),
+        button("Thử lại", refresh), ...(isMock ? [] : [demo]));
+    } else {
+      studies = rows;
+      for (const study of rows) {
+        const task = tasks.get(study.study_uid);
+        if (task && study.run_id === task.id && !active(study.status)) {
+          tasks.delete(study.study_uid);
+          feedback("Phân tích lại · " + (labels[study.status] || "Đã kết thúc"));
+        }
+      }
+      lastSync = new Date().toLocaleTimeString("vi-VN");
+      if (!isMock && enabled === null) warning.textContent = "Không xác định được trạng thái AI. Kiểm tra API và Redis.";
+      else if (!isMock && !pacs) warning.textContent = "Mất kết nối Orthanc. Danh sách có thể thiếu ca mới.";
+      else warning.hidden = true;
     }
-    studies = rows;
-    renderOverview();
-    renderRows();
-    get("search").disabled = get("status").disabled = false;
-    loadSystemStatus();
-  } catch {
-    get("message").textContent =
-      "Không tải được danh sách ca. Hãy kiểm tra Backend (:8000) hoặc mở ?mock=1 để xem dữ liệu mẫu.";
-    get("retry").hidden = false;
+    render();
+    setSync();
+    if (page !== "studies") {
+      try {
+        const result = isMock ? (mockAudit ??= await request("./audit.mock.json"))
+          : await request(apiBase + "/api/audit?limit=100");
+        renderAudit(result);
+        get("audit-error").hidden = true;
+      } catch {
+        get("audit-error").hidden = false;
+        get("audit-error").textContent = "Không thể cập nhật nhật ký. Hãy thử làm mới.";
+      }
+    }
+  } finally {
+    loading = false;
+    if (queued) { queued = false; refresh(); } else schedule();
   }
 }
-
-get("source").textContent = isMock ? "Dữ liệu mẫu (?mock=1)" : "Backend API";
-get("description").textContent = isMock
-  ? "Chế độ dữ liệu mẫu tĩnh (chỉ xem). Bỏ ?mock=1 để kết nối hệ thống thật."
-  : "Danh sách ca CT từ PACS. Bấm từng ca để xem chi tiết nốt, xác nhận/bác bỏ hoặc mở phim trên OHIF.";
-for (const [value, label] of Object.entries(labels)) get("status").add(new Option(label, value));
-get("search").addEventListener("input", renderRows);
-get("status").addEventListener("change", renderRows);
-get("retry").addEventListener("click", load);
-get("refresh").addEventListener("click", load);
-get("ai-toggle").addEventListener("click", toggleAI);
-load();
+for (const [key, label] of Object.entries(labels)) if (key !== "REVIEWED") get("status").add(new Option(label, key));
+for (const btn of document.querySelectorAll("[data-page]")) {
+  btn.prepend(icon(btn.dataset.page));
+  btn.addEventListener("click", () => {
+    page = btn.dataset.page;
+    for (const tab of document.querySelectorAll("[data-page]")) {
+      const current = tab.dataset.page === page;
+      tab.setAttribute("aria-pressed", String(current));
+      get(tab.dataset.page).hidden = !current;
+    }
+    get("audit-error").hidden = true;
+    refresh();
+  });
+}
+get("search").parentNode.prepend(icon("search"));
+get("refresh").prepend(icon("refresh"));
+get("search").addEventListener("input", render);
+get("status").addEventListener("change", render);
+get("refresh").addEventListener("click", refresh);
+get("ai-toggle").addEventListener("click", toggle);
+get("pause").addEventListener("click", () => {
+  paused = !paused;
+  setSync();
+  if (paused) clearTimeout(timer); else refresh();
+});
+document.addEventListener("visibilitychange", () => {
+  clearTimeout(timer);
+  if (!document.hidden && !paused && !isMock) refresh();
+});
+for (const id of ["systems", "ai-toggle", "pause"]) get(id).hidden = isMock;
+get("source").hidden = !isMock;
+setSync();
+refresh();

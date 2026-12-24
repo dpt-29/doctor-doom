@@ -1,0 +1,9 @@
+*
+!lung_storage.py
+!backend/
+!backend/**
+!ai_worker/
+!ai_worker/**
+**/__pycache__/
+**/*.pyc
+**/.env

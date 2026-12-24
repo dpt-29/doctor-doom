@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from highdicom import AlgorithmIdentificationSequence
+from highdicom.color import CIELabColor
 from highdicom.seg import (
     Segmentation,
     SegmentAlgorithmTypeValues,
@@ -31,6 +32,7 @@ from .schema import Prediction
 from .series import Series
 
 MANUFACTURER = "LungAssist"
+SEG_COLORS = [(239, 85, 96), (35, 202, 187), (252, 192, 53), (113, 153, 255)]
 
 
 def _label(pred: Prediction) -> str:
@@ -52,6 +54,7 @@ def build_seg(series: Series, pred: Prediction):
             segmented_property_type=codes.SCT.Nodule,
             algorithm_type=SegmentAlgorithmTypeValues.AUTOMATIC,
             algorithm_identification=algorithm,
+            display_color=CIELabColor.from_rgb(*SEG_COLORS[(f.id - 1) % len(SEG_COLORS)]),
         )
         for f in pred.findings
     ]

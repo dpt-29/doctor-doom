@@ -30,6 +30,7 @@ class Prediction:
 
 
 class AnalysisResult(BaseModel):
+    run_id: str = ""
     schema_version: str = SCHEMA_VERSION
     study_instance_uid: str
     status: Literal["COMPLETED", "SKIPPED", "FAILED"]

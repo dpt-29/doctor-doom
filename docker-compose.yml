@@ -3,8 +3,8 @@ services:
   orthanc:
     image: orthancteam/orthanc
     ports:
-      - "8042:8042"
-      - "4242:4242"
+      - "127.0.0.1:8042:8042"
+      - "127.0.0.1:4242:4242"
     environment:
       ORTHANC__NAME: "LungAssist-Test-PACS"
       ORTHANC__REGISTERED_USERS: |
@@ -36,7 +36,9 @@ services:
 
   # Worker: kiểm tra, chạy mô hình, tạo SEG/SR, gửi về Orthanc
   ai_worker:
-    build: ./ai_worker
+    build:
+      context: .
+      dockerfile: ai_worker/Dockerfile
     environment:
       REDIS_URL: redis://redis:6379/0
       ORTHANC_URL: http://orthanc:8042
@@ -54,12 +56,14 @@ services:
 
   # API quản trị và theo dõi (cổng 8000)
   backend:
-    build: ./backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     environment:
       REDIS_URL: redis://redis:6379/0
-      CORS_ORIGINS: http://localhost:3000
+      CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
       SHARED_DIR: /shared_data
       ORTHANC_URL: http://orthanc:8042
       ORTHANC_USER: demo
@@ -91,6 +95,8 @@ services:
       - "127.0.0.1:3000:80"
     volumes:
       - ./dashboard:/usr/share/nginx/html:ro
+      - ./dashboard/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: unless-stopped
 
 volumes:
   orthanc-data:
