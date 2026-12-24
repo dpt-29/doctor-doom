@@ -204,10 +204,12 @@ function details(study) {
   const tr = el("tr", null, "details");
   const cell = tr.insertCell();
   cell.colSpan = 5;
-  cell.append(el("p", "UID · " + study.study_uid));
-  if (study.updated_at) cell.append(el("p", "Cập nhật · " + time(study.updated_at), "sub"));
-  if (study.reason) cell.append(el("p", "Lý do · " + reason(study.reason)));
-  if (study.is_dummy) cell.append(el("p", "Mô hình giả lập · Kết quả chỉ dùng để thử nghiệm."));
+  const meta = el("div", null, "details-meta");
+  meta.append(el("span", "UID · " + study.study_uid, "uid-full"));
+  if (study.updated_at) meta.append(el("span", "Cập nhật · " + time(study.updated_at)));
+  if (study.reason) meta.append(el("span", "Lý do · " + reason(study.reason)));
+  cell.append(meta);
+  if (study.is_dummy) cell.append(el("div", "Mô hình giả lập · Kết quả chỉ dùng để thử nghiệm.", "details-note"));
   const timings = el("div", null, "timings");
   for (const [, name] of steps) {
     const value = study.step_seconds?.[name];
@@ -251,8 +253,12 @@ function renderStudy(study, fragment) {
     state.append(bar, el("small", label));
   }
   if (study.is_dummy && study.status === "COMPLETED") state.append(el("small", "AI giả lập"));
-  tr.insertCell().textContent = study.status === "COMPLETED" ? study.n_findings ?? "—" : "—";
-  tr.insertCell().textContent = seconds(study.seconds);
+  const countCell = tr.insertCell();
+  countCell.className = "num";
+  countCell.textContent = study.status === "COMPLETED" ? study.n_findings ?? "—" : "—";
+  const secCell = tr.insertCell();
+  secCell.className = "num";
+  secCell.textContent = seconds(study.seconds);
   const actions = el("div", null, "row-actions");
   if (!isMock && study.orthanc_id) {
     const b = button("Phân tích lại", () => analyze(study), "reanalyze");
@@ -276,12 +282,10 @@ function render() {
     ...["PROCESSING", "COMPLETED", "SKIPPED", "FAILED"].map(key =>
       [key.toLowerCase(), labels[key], list.filter(s => s.status === key).length])];
   get("overview").replaceChildren(...counts.map(([key, label, number]) => {
-    const tile = el("div", null, "tile " + key);
-    tile.append(icon(key, 23));
-    const group = el("div");
-    group.append(el("small", label), el("strong", !lastSync && !isMock ? "—" : number));
+    const head = el("div", null, "metric-head");
+    head.append(el("span", null, "metric-dot " + key), el("span", label));
     const metric = el("div", null, "metric");
-    metric.append(tile, group);
+    metric.append(head, el("strong", !lastSync && !isMock ? "—" : number));
     return metric;
   }));
   const visible = list.filter(s => (!filter || s.status === filter) &&
@@ -308,7 +312,9 @@ function renderAudit({ events, stats }) {
     row.insertCell().textContent = event.status === "REVIEWED"
       ? "Nốt #" + event.finding_id + (event.decision === "CONFIRMED" ? " · Xác nhận" : " · Bác bỏ")
       : reason(event.reason) || event.model || "—";
-    row.insertCell().textContent = seconds(event.seconds);
+    const durCell = row.insertCell();
+    durCell.className = "num";
+    durCell.textContent = seconds(event.seconds);
     return row;
   }));
   const summary = el("div", null, "stats");
