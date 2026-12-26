@@ -34,6 +34,7 @@ services:
 
   ohif:
     container_name: k70-2809-ohif
+    user: "0:0"
     labels:
       - "iai.owner=k70-2809"
 
