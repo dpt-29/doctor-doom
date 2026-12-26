@@ -17,9 +17,22 @@ IS_DUMMY = True
 def _draw_sphere(label, series: Series, center_kji, radius_mm, value):
     k0, r0, c0 = center_kji
     dz = series.slice_spacing or 1.0
-    kk, rr, cc = np.ogrid[: label.shape[0], : label.shape[1], : label.shape[2]]
-    dist2 = (((kk - k0) * dz) ** 2 + ((rr - r0) * series.row_spacing) ** 2 + ((cc - c0) * series.col_spacing) ** 2)
-    label[dist2 <= radius_mm ** 2] = value
+    dk = int(np.ceil(radius_mm / dz))
+    dr = int(np.ceil(radius_mm / series.row_spacing))
+    dc = int(np.ceil(radius_mm / series.col_spacing))
+    k_lo, k_hi = max(0, k0 - dk), min(label.shape[0], k0 + dk + 1)
+    r_lo, r_hi = max(0, r0 - dr), min(label.shape[1], r0 + dr + 1)
+    c_lo, c_hi = max(0, c0 - dc), min(label.shape[2], c0 + dc + 1)
+    if k_lo >= k_hi or r_lo >= r_hi or c_lo >= c_hi:
+        return
+    kk, rr, cc = np.ogrid[k_lo:k_hi, r_lo:r_hi, c_lo:c_hi]
+    dist2 = (
+        ((kk - k0) * dz) ** 2
+        + ((rr - r0) * series.row_spacing) ** 2
+        + ((cc - c0) * series.col_spacing) ** 2
+    )
+    sub = label[k_lo:k_hi, r_lo:r_hi, c_lo:c_hi]
+    sub[dist2 <= radius_mm ** 2] = value
 
 
 def predict(series: Series) -> Prediction:

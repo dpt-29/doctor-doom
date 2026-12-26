@@ -1,3 +1,4 @@
+import redis
 import requests
 from celery import Celery
 
@@ -20,7 +21,7 @@ celery_app.conf.update(
 @celery_app.task(
     bind=True,
     name="analyze_study",
-    autoretry_for=(requests.RequestException,),   # lỗi mạng/PACS: thử lại có giãn cách
+    autoretry_for=(requests.RequestException, redis.RedisError),   # lỗi mạng/PACS/Redis: thử lại có giãn cách
     retry_backoff=True,
     retry_backoff_max=300,
     max_retries=3,

@@ -57,8 +57,20 @@ const format = (value, digits = 3) => Number.isFinite(value)
 const seconds = value => Number.isFinite(value) ? format(value) + " giây" : "—";
 const time = value => value ? new Date(value).toLocaleString("vi-VN") : "—";
 const active = status => ["PROCESSING", "QUEUED", "RETRY"].includes(status);
-const reason = code => ({ ANALYSIS_DISABLED: "AI đang tắt", SLICE_THICKNESS_EXCEEDED: "Lát cắt quá dày",
-  TOO_FEW_SLICES: "Quá ít lát cắt", MISSING_SLICES: "Thiếu lát cắt", NO_CT_SERIES: "Không có chuỗi CT" })[code] || code;
+const reasonLabels = {
+  ANALYSIS_DISABLED: "AI đang tắt",
+  SLICE_THICKNESS_EXCEEDED: "Lát cắt quá dày",
+  TOO_FEW_SLICES: "Quá ít lát cắt",
+  MISSING_SLICES: "Thiếu lát cắt",
+  NO_CT_SERIES: "Không có chuỗi CT",
+  INVALID_SLICE_SPACING: "Khoảng cách lát cắt không hợp lệ",
+};
+const reason = code => code
+  ? String(code).split(",").map(part => {
+      const k = part.trim();
+      return reasonLabels[k] || k;
+    }).join(", ")
+  : "";
 function badge(status) {
   return Object.hasOwn(labels, status) ? el("span", labels[status], "tag " + status.toLowerCase())
     : el("span", "Chưa xác định", "tag pending");
@@ -67,7 +79,7 @@ function badge(status) {
 let studies = [], page = "studies", enabled = null, online = false, pacs = false;
 let timer, loading = false, queued = false, paused = false, lastSync, revision = 0;
 const expanded = new Set(), tasks = new Map(), saving = new Set();
-let lastView, mockAudit;
+let lastView, lastAuditView, mockAudit;
 function feedback(text, error = false) {
   const area = get("feedback");
   area.hidden = false;
@@ -170,7 +182,11 @@ function findingsTable(study) {
   const scroll = el("div", null, "scroll");
   const table = el("table", null, "findings");
   const head = table.createTHead().insertRow();
-  for (const name of ["Nốt", "Lát (từ 1)", "Đường kính", "Thể tích", "Tin cậy", "Quyết định"]) head.append(el("th", name));
+  for (const name of ["Nốt", "Lát (từ 1)", "Đường kính", "Thể tích", "Tin cậy", "Quyết định"]) {
+    const th = el("th", name);
+    th.scope = "col";
+    head.append(th);
+  }
   const body = table.createTBody();
   for (const f of study.findings) {
     const tr = body.insertRow();
@@ -188,10 +204,14 @@ function findingsTable(study) {
       cell.textContent = selected === "CONFIRMED" ? "Đã xác nhận" : selected === "REJECTED" ? "Đã bác bỏ" : "Chỉ xem";
     } else {
       const group = el("div", null, "review");
+      const labelTarget = study.patient_id || study.study_uid;
       for (const [decision, name] of [["CONFIRMED", "Xác nhận"], ["REJECTED", "Bác bỏ"]]) {
         const b = button(name, () => review(study, f, decision));
         b.disabled = !online || saving.has(study.study_uid);
+        b.dataset.findingId = String(f.id);
+        b.dataset.decision = decision;
         b.setAttribute("aria-pressed", String(decision === selected));
+        b.setAttribute("aria-label", name + " nốt #" + f.id + " · " + labelTarget);
         group.append(b);
       }
       cell.append(group);
@@ -202,6 +222,7 @@ function findingsTable(study) {
 }
 function details(study) {
   const tr = el("tr", null, "details");
+  tr.dataset.studyUid = study.study_uid;
   const cell = tr.insertCell();
   cell.colSpan = 5;
   const meta = el("div", null, "details-meta");
@@ -219,8 +240,11 @@ function details(study) {
   if (study.status === "COMPLETED") {
     if (study.findings?.length) cell.append(findingsTable(study));
     else cell.append(el("p", "Chưa có nốt để duyệt."));
-    if (viewerUrl(study)) {
-      const sr = link("Đọc số đo SR", ohifBase + "/sr/?study=" + encodeURIComponent(study.study_uid));
+    const viewerHref = viewerUrl(study);
+    if (viewerHref) {
+      let srOrigin = ohifBase;
+      try { srOrigin = new URL(viewerHref, window.location.href).origin; } catch {}
+      const sr = link("Đọc số đo SR", srOrigin + "/sr/?study=" + encodeURIComponent(study.study_uid));
       sr.classList.add("sr");
       cell.append(sr);
     }
@@ -230,6 +254,7 @@ function details(study) {
 function renderStudy(study, fragment) {
   const uid = study.study_uid, open = expanded.has(uid);
   const tr = el("tr", null, open ? "expanded" : "");
+  tr.dataset.studyUid = uid;
   const identity = button(null, () => {
     if (open) expanded.delete(uid); else expanded.add(uid);
     render();
@@ -260,14 +285,20 @@ function renderStudy(study, fragment) {
   secCell.className = "num";
   secCell.textContent = seconds(study.seconds);
   const actions = el("div", null, "row-actions");
+  const labelTarget = study.patient_id || uid;
   if (!isMock && study.orthanc_id) {
     const b = button("Phân tích lại", () => analyze(study), "reanalyze");
     b.disabled = !online || !enabled || !pacs || active(study.status) || saving.has(uid) || saving.has("switch");
+    b.setAttribute("aria-label", "Phân tích lại · " + labelTarget);
     if (b.disabled) b.title = "Cần kết nối PACS, AI đã bật và ca không đang xử lý.";
     actions.append(b);
   }
   const href = viewerUrl(study);
-  if (href) actions.append(link("Mở OHIF", href));
+  if (href) {
+    const openLink = link("Mở OHIF", href);
+    openLink.setAttribute("aria-label", "Mở OHIF · " + labelTarget);
+    actions.append(openLink);
+  }
   tr.insertCell().append(actions);
   fragment.append(tr);
   if (open) fragment.append(details(study));
@@ -292,20 +323,38 @@ function render() {
     [s.patient_id, s.study_uid].some(v => String(v ?? "").toLowerCase().includes(q)));
   const fragment = document.createDocumentFragment();
   for (const study of visible) renderStudy(study, fragment);
+  const rowsEl = get("rows");
   const focus = document.activeElement;
-  const focusIndex = [...get("rows").querySelectorAll(".identity")].indexOf(focus);
-  get("rows").replaceChildren(fragment);
-  if (focusIndex >= 0) get("rows").querySelectorAll(".identity")[focusIndex]?.focus({preventScroll: true});
+  let restoreSelector = null;
+  if (focus && rowsEl.contains(focus)) {
+    const uid = focus.closest("tr[data-study-uid]")?.dataset.studyUid;
+    if (uid) {
+      const escUid = CSS.escape(uid);
+      if (focus.matches(".identity")) restoreSelector = `tr[data-study-uid="${escUid}"] .identity`;
+      else if (focus.matches(".reanalyze")) restoreSelector = `tr[data-study-uid="${escUid}"] .reanalyze`;
+      else if (focus.matches(".review button[data-finding-id][data-decision]")) {
+        const fid = CSS.escape(focus.dataset.findingId);
+        const dec = CSS.escape(focus.dataset.decision);
+        restoreSelector = `tr[data-study-uid="${escUid}"] .review button[data-finding-id="${fid}"][data-decision="${dec}"]`;
+      }
+    }
+  }
+  rowsEl.replaceChildren(fragment);
+  if (restoreSelector) rowsEl.querySelector(restoreSelector)?.focus({ preventScroll: true });
   get("message").textContent = visible.length + " / " + list.length + " ca";
   get("empty").hidden = visible.length > 0;
   get("empty").textContent = list.length ? "Không có ca phù hợp với bộ lọc." : online || isMock ? "Chưa có ca chụp." : "Chưa tải được dữ liệu.";
 }
 function renderAudit({ events, stats }) {
+  const patientByUid = new Map(studies.map(s => [s.study_uid, s.patient_id]));
+  const auditView = JSON.stringify([events, stats, [...patientByUid]]);
+  if (auditView === lastAuditView) return;
+  lastAuditView = auditView;
   get("log-count").textContent = stats.total_events + " sự kiện";
   get("events").replaceChildren(...events.map(event => {
     const row = el("tr");
     row.insertCell().textContent = time(event.ts);
-    const id = el("span", studies.find(s => s.study_uid === event.study_uid)?.patient_id || event.study_uid, "short");
+    const id = el("span", patientByUid.get(event.study_uid) || event.study_uid, "short");
     id.title = event.study_uid;
     row.insertCell().append(id);
     row.insertCell().append(badge(event.status));

@@ -28,7 +28,9 @@ def validate(series) -> ValidationResult:
 
     if series.n_slices < config.MIN_SLICES:
         reasons.append("TOO_FEW_SLICES")
-    if effective > config.MAX_SLICE_THICKNESS_MM:
+    if effective <= 0:
+        reasons.append("INVALID_SLICE_SPACING")
+    elif effective > config.MAX_SLICE_THICKNESS_MM:
         reasons.append("SLICE_THICKNESS_EXCEEDED")
     if series.n_slices >= 3 and spacing > 0:
         if float(series.slice_gaps().max()) > 1.5 * spacing:

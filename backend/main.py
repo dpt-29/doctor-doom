@@ -31,6 +31,7 @@ ORTHANC_USER = os.getenv("ORTHANC_USER", "demo")
 ORTHANC_PASSWORD = os.getenv("ORTHANC_PASSWORD", "demo")
 OHIF_PUBLIC_URL = os.getenv("OHIF_PUBLIC_URL", "http://localhost:3001")
 KILL_SWITCH_KEY = "lungassist:enabled"
+PROCESSING_TTL_SECONDS = int(os.getenv("PROCESSING_TTL_SECONDS", "960"))
 
 celery_client = Celery("ai_tasks", broker=REDIS_URL, backend=REDIS_URL)
 _redis_client = None  # cho phép test inject fakeredis
@@ -39,6 +40,7 @@ _redis_client = None  # cho phép test inject fakeredis
 ORTHANC_ID_RE = re.compile(r"^[0-9a-f]{8}(-[0-9a-f]{8}){4}$")
 # StudyInstanceUID chuẩn DICOM: chỉ gồm chữ số và dấu chấm, tối đa 64 ký tự (chặn path traversal)
 DICOM_UID_RE = re.compile(r"^[0-9]+(\.[0-9]+)*$")
+TASK_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
 
 
 class ToggleRequest(BaseModel):
@@ -133,6 +135,19 @@ def _ohif_url(study_uid: str) -> str:
     return f"{OHIF_PUBLIC_URL.rstrip('/')}/viewer?StudyInstanceUIDs={study_uid}"
 
 
+def _is_processing_fresh(data: dict) -> bool:
+    raw = data.get("updated_at")
+    if not isinstance(raw, str) or not raw:
+        return False
+    try:
+        ts = datetime.datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    if ts.tzinfo is None:
+        ts = ts.replace(tzinfo=datetime.timezone.utc)
+    return (datetime.datetime.now(datetime.timezone.utc) - ts).total_seconds() <= PROCESSING_TTL_SECONDS
+
+
 def _scan_processing_statuses() -> dict[str, dict]:
     """Đọc các file <SHARED_DIR>/<study_uid>/status.json của các ca đang chạy."""
     base = Path(SHARED_DIR)
@@ -146,7 +161,7 @@ def _scan_processing_statuses() -> dict[str, dict]:
         if not DICOM_UID_RE.fullmatch(uid) or len(uid) > 64:
             continue
         data = read_json(entry / "status.json")
-        if data and data.get("status") == "PROCESSING":
+        if data and data.get("status") == "PROCESSING" and _is_processing_fresh(data):
             active[uid] = data
     return active
 
@@ -271,6 +286,13 @@ def trigger_analysis(orthanc_study_id: str):
                                and ev.get("status") in ("COMPLETED", "SKIPPED", "FAILED")
                                for ev in _read_audit_events())
                 if not finished:
+                    try:
+                        finished = AsyncResult(previous["task_id"], app=celery_client).status in (
+                            "FAILURE", "REVOKED", "SUCCESS"
+                        )
+                    except Exception:
+                        pass
+                if not finished:
                     return {"task_id": previous["task_id"], "status": "QUEUED"}
             task = celery_client.send_task("analyze_study", args=[orthanc_study_id])
             write_json(receipt, {"task_id": task.id, "sent": time.time()})
@@ -283,6 +305,8 @@ def trigger_analysis(orthanc_study_id: str):
 
 @app.get("/api/tasks/{task_id}")
 def task_status(task_id: str):
+    if not TASK_ID_RE.fullmatch(task_id):
+        raise HTTPException(status_code=422, detail="ID tác vụ không hợp lệ")
     try:
         task = AsyncResult(task_id, app=celery_client)
         result = task.result

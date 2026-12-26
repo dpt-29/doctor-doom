@@ -270,7 +270,7 @@ def test_studies_exposes_step_seconds_and_live_processing(tmp_path, monkeypatch)
             "status": "PROCESSING",
             "step": "Đang chạy mô hình",
             "step_seconds": {"Tải ảnh": 0.31, "Kiểm tra đầu vào": 0.05},
-            "updated_at": "2026-12-21T08:05:00+00:00",
+            "updated_at": backend._now_iso(),
         }),
         encoding="utf-8",
     )

@@ -7,7 +7,7 @@ from . import config
 def is_enabled(client=None) -> bool:
     owned = client is None
     if owned:
-        client = redis.Redis.from_url(config.REDIS_URL)
+        client = redis.Redis.from_url(config.REDIS_URL, socket_connect_timeout=2, socket_timeout=2)
     try:
         value = client.get(config.KILL_SWITCH_KEY)
     finally:

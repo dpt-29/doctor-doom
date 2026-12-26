@@ -64,18 +64,22 @@ class Series:
 
     def load_hu(self) -> np.ndarray:
         """Khối ảnh (n, hàng, cột) đã đổi sang đơn vị HU. Nạp PixelData theo từng lát khi cần."""
-        slices = []
-        for ds in self.datasets:
+        vol = np.empty((self.n_slices, self.rows, self.cols), dtype=np.float32)
+        for i, ds in enumerate(self.datasets):
             src = ds
             if "PixelData" not in ds:
                 source_path = getattr(ds, "_source_path", None)
                 if not source_path:
                     raise ValueError(f"Thiếu PixelData cho lát {getattr(ds, 'SOPInstanceUID', '?')}")
                 src = pydicom.dcmread(source_path)
-            arr = src.pixel_array.astype(np.float32)
-            arr = arr * float(getattr(src, "RescaleSlope", 1)) + float(getattr(src, "RescaleIntercept", 0))
-            slices.append(arr)
-        return np.stack(slices, axis=0)
+            vol[i] = src.pixel_array
+            slope = float(getattr(src, "RescaleSlope", 1))
+            intercept = float(getattr(src, "RescaleIntercept", 0))
+            if slope != 1.0:
+                vol[i] *= slope
+            if intercept != 0.0:
+                vol[i] += intercept
+        return vol
 
 
 def select_ct_series(datasets: list):
@@ -84,7 +88,22 @@ def select_ct_series(datasets: list):
     for ds in datasets:
         if getattr(ds, "Modality", None) != "CT":
             continue
-        if "ImagePositionPatient" not in ds or "ImageOrientationPatient" not in ds:
+        if (
+            "ImagePositionPatient" not in ds
+            or "ImageOrientationPatient" not in ds
+            or "PixelSpacing" not in ds
+            or "FrameOfReferenceUID" not in ds
+            or "StudyInstanceUID" not in ds
+        ):
+            continue
+        try:
+            if (
+                len(ds.PixelSpacing) < 2
+                or len(ds.ImagePositionPatient) != 3
+                or len(ds.ImageOrientationPatient) != 6
+            ):
+                continue
+        except TypeError:
             continue
         has_image_meta = "PixelData" in ds or ("Rows" in ds and "Columns" in ds and "BitsAllocated" in ds)
         if not has_image_meta:

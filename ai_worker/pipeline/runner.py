@@ -7,6 +7,7 @@ import time
 import uuid
 from pathlib import Path
 
+import redis
 import requests
 from lung_storage import read_json, study_lock, write_json
 
@@ -36,6 +37,23 @@ def _write_status(study_dir: Path, uid: str, orthanc_id: str, step: str, step_se
         "updated_at": audit.now_iso(),
     }
     write_json(study_dir / "status.json", payload)
+
+
+def _load_pending_outputs(study_dir: Path, out_dir: Path, run_id: str, step_seconds: dict[str, float]):
+    """Nếu pending.json khớp run_id thì tái sử dụng SEG/SR sẵn có, bỏ qua tải lại DICOM."""
+    saved_json = study_dir / "pending.json"
+    pending = read_json(saved_json)
+    if pending.get("run_id") != run_id:
+        return None
+    previous = AnalysisResult.model_validate(pending)
+    existing = [path for path in (out_dir / "result_seg.dcm", out_dir / "result_sr.dcm")
+                if path.is_file()]
+    if not (out_dir / "result_sr.dcm").is_file() or (previous.findings and len(existing) != 2):
+        raise RuntimeError("Thiếu tệp kết quả của lần gửi trước")
+    for key in ("Tải ảnh", "Kiểm tra đầu vào", "Suy luận", "Tạo SEG/SR"):
+        if key in previous.step_seconds:
+            step_seconds[key] = previous.step_seconds[key]
+    return previous, existing
 
 
 def _produce_or_reuse_outputs(
@@ -117,25 +135,29 @@ def _run(orthanc_id, client, predict_fn, is_enabled_fn, progress, started,
             result.skip_reason = "ANALYSIS_DISABLED"
             return result
 
-        mark_step("Đang tải study từ PACS")
-        t0 = time.perf_counter()
-        if dicom_dir.exists():
-            shutil.rmtree(dicom_dir)
-        client.download_study(orthanc_id, dicom_dir)
-        series = select_ct_series(read_dicom_dir(dicom_dir))
-        step_seconds["Tải ảnh"] = round(time.perf_counter() - t0, 3)
+        reused = _load_pending_outputs(study_dir, out_dir, run_id, step_seconds)
+        if reused is not None:
+            result, paths = reused
+        else:
+            mark_step("Đang tải study từ PACS")
+            t0 = time.perf_counter()
+            if dicom_dir.exists():
+                shutil.rmtree(dicom_dir)
+            client.download_study(orthanc_id, dicom_dir)
+            series = select_ct_series(read_dicom_dir(dicom_dir))
+            step_seconds["Tải ảnh"] = round(time.perf_counter() - t0, 3)
 
-        mark_step("Đang kiểm tra điều kiện đầu vào")
-        t1 = time.perf_counter()
-        check = validate(series)
-        step_seconds["Kiểm tra đầu vào"] = round(time.perf_counter() - t1, 3)
-        if not check.ok:
-            result.skip_reason = ",".join(check.reasons)   # FR-VAL-002: không phân tích, không trả kết quả
-            return result
+            mark_step("Đang kiểm tra điều kiện đầu vào")
+            t1 = time.perf_counter()
+            check = validate(series)
+            step_seconds["Kiểm tra đầu vào"] = round(time.perf_counter() - t1, 3)
+            if not check.ok:
+                result.skip_reason = ",".join(check.reasons)   # FR-VAL-002: không phân tích, không trả kết quả
+                return result
 
-        result, paths = _produce_or_reuse_outputs(
-            series, study_dir, out_dir, result, predict_fn, step_seconds, mark_step
-        )
+            result, paths = _produce_or_reuse_outputs(
+                series, study_dir, out_dir, result, predict_fn, step_seconds, mark_step
+            )
 
         mark_step("Đang gửi kết quả về PACS")
         t2 = time.perf_counter()
@@ -144,7 +166,7 @@ def _run(orthanc_id, client, predict_fn, is_enabled_fn, progress, started,
         step_seconds["Trả kết quả"] = round(time.perf_counter() - t2, 3)
         return result
 
-    except requests.RequestException as exc:
+    except (requests.RequestException, redis.RedisError) as exc:
         retrying = not last_attempt
         result = result.model_copy(update=dict(status="FAILED", skip_reason=type(exc).__name__, findings=[]))
         if retrying:
@@ -170,6 +192,7 @@ def _run(orthanc_id, client, predict_fn, is_enabled_fn, progress, started,
             "step_seconds": step_seconds,
         })
         status_path.unlink(missing_ok=True)
-        if config.CLEANUP_DICOM and not retrying:
-            shutil.rmtree(dicom_dir, ignore_errors=True)  # NFR-SEC-003: không giữ ảnh lâu hơn cần thiết
-            shutil.rmtree(out_dir, ignore_errors=True)
+        if config.CLEANUP_DICOM:
+            shutil.rmtree(dicom_dir, ignore_errors=True)  # NFR-SEC-003: luôn xóa ảnh CT thô ngay cả khi retry
+            if not retrying:
+                shutil.rmtree(out_dir, ignore_errors=True)

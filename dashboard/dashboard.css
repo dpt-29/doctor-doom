@@ -13,7 +13,7 @@
 
   /* Hairline Borders */
   --border-subtle: #e2e8ed;
-  --border-strong: #cbd5de;
+  --border-strong: #7e91a3;
   --border-dashed: #cfdce0;
 
   /* High-Contrast Text Ramp (WCAG AA >= 4.5:1) */
@@ -25,7 +25,7 @@
   --accent: #0b6e69;
   --accent-hover: #085753;
   --accent-soft: #eaf6f5;
-  --accent-border: #b3dcd8;
+  --accent-border: #4e9e97;
   --on-accent: #ffffff;
 
   /* Restrained Semantic Status Tokens */
@@ -42,7 +42,7 @@
   --status-total-fg: #334e68;
 
   /* Connection Dots */
-  --dot-unknown: #94a6b5;
+  --dot-unknown: #6a7d8f;
   --dot-up: #15996e;
   --dot-down: #c93b47;
 
@@ -856,7 +856,7 @@ footer {
   .identity { max-width: 100%; }
   .identity span { max-width: 44vw; }
   .row-actions { justify-content: flex-start; flex-wrap: wrap; }
-  .details .scroll { width: calc(100vw - 48px); }
+  .details .scroll { width: 100%; max-width: 100%; }
   progress { width: 110px; }
   .chart { gap: var(--space-2); grid-template-columns: 100px 1fr 72px; font-size: 12px; }
 }
