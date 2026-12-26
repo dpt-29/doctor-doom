@@ -1,0 +1,48 @@
+# Override cấu hình cho server GPU UET-IAI (iai-l4-01 · Podman rootless).
+# Chạy bằng:
+#   docker compose -f docker-compose.yml -f docker-compose.iai.yml up -d --build
+# Quy định bắt buộc (iai-me rules):
+#   - Tên container bắt đầu bằng k70-2809-
+#   - Nhãn iai.owner=k70-2809 trên mọi container
+#   - Toàn bộ cổng chỉ bind 127.0.0.1 (đã chốt trong docker-compose.yml)
+
+services:
+  orthanc:
+    container_name: k70-2809-orthanc
+    labels:
+      - "iai.owner=k70-2809"
+
+  redis:
+    container_name: k70-2809-redis
+    labels:
+      - "iai.owner=k70-2809"
+
+  gateway:
+    container_name: k70-2809-gateway
+    labels:
+      - "iai.owner=k70-2809"
+
+  ai_worker:
+    container_name: k70-2809-ai-worker
+    labels:
+      - "iai.owner=k70-2809"
+
+  backend:
+    container_name: k70-2809-backend
+    labels:
+      - "iai.owner=k70-2809"
+
+  ohif:
+    container_name: k70-2809-ohif
+    labels:
+      - "iai.owner=k70-2809"
+
+  dashboard:
+    container_name: k70-2809-dashboard
+    labels:
+      - "iai.owner=k70-2809"
+    depends_on:
+      - backend
+    volumes:
+      - ./dashboard:/usr/share/nginx/html:ro
+      - ./dashboard/nginx.iai.conf:/etc/nginx/conf.d/default.conf:ro

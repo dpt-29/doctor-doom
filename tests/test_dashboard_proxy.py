@@ -81,6 +81,15 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("seriesUID", source("ohif/sr/report.js"))
         self.assertNotIn("innerHTML", source("ohif/sr/report.js"))
 
+    def test_iai_override_complies_with_uet_rules(self):
+        iai = source("docker-compose.iai.yml")
+        for name in ("orthanc", "redis", "gateway", "ai-worker", "backend", "ohif", "dashboard"):
+            self.assertIn(f"container_name: k70-2809-{name}", iai)
+        self.assertEqual(iai.count('"iai.owner=k70-2809"'), 7)
+        self.assertNotIn("0.0.0.0", iai)
+        self.assertNotIn("0.0.0.0", source("docker-compose.yml"))
+        self.assertIn("proxy_pass http://backend:8000;", source("dashboard/nginx.iai.conf"))
+
 
 if __name__ == "__main__":
     unittest.main()
